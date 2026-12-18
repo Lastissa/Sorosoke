@@ -3,9 +3,13 @@ REPORTS VIEWS
 Pages for citizens and the public. Each view only gathers data and picks a template.
 Business rules live in reports/services.py.
 """
-from django.shortcuts import render
+import uuid
+from decimal import Decimal, InvalidOperation
 
-from reports.models import Report
+from django.shortcuts import get_object_or_404, redirect, render
+
+from agencies.models import LocalGovernmentArea
+from reports.models import Category, Report, ReportMedia
 
 # How many fixed problems the landing page shows.
 LANDING_FIXED_LIMIT = 3
@@ -47,4 +51,88 @@ def landing(request):
         'page_title': 'SOROSOKE: report a problem in Kwara State',
         'active_nav': 'home',
         'recent_fixed': get_recent_fixed_reports(),
+    })
+
+
+def report_create(request):
+    """Show the report form and save a citizen's report."""
+    if not request.user.is_authenticated:
+        return redirect('/accounts/sign-in/?next=/report/')
+
+    categories = Category.objects.all().order_by('name')
+    areas = LocalGovernmentArea.objects.all().order_by('name')
+    error = ''
+
+    if request.method == 'POST':
+        category_id = request.POST.get('category')
+        category = Category.objects.filter(pk=category_id).first() if category_id else None
+        area_id = request.POST.get('area')
+        area = LocalGovernmentArea.objects.filter(pk=area_id).first() if area_id else None
+        description = request.POST.get('description', '').strip()
+        landmark = request.POST.get('landmark', '').strip()
+
+        latitude = request.POST.get('latitude') or None
+        longitude = request.POST.get('longitude') or None
+        try:
+            latitude = Decimal(latitude) if latitude else None
+            longitude = Decimal(longitude) if longitude else None
+        except (InvalidOperation, TypeError, ValueError):
+            latitude = longitude = None
+            error = 'The location is not valid. Try choosing it again.'
+
+        if category is None:
+            error = 'Choose what needs attention.'
+        elif error:
+            pass
+        else:
+            report = Report.objects.create(
+                client_id=uuid.uuid4(),
+                reporter=request.user,
+                category=category,
+                area=area,
+                description=description,
+                landmark=landmark,
+                latitude=latitude,
+                longitude=longitude,
+            )
+            photo = request.FILES.get('photo')
+            if photo:
+                ReportMedia.objects.create(report=report, image=photo, kind='report', uploaded_by=request.user)
+            return redirect('report_detail', client_id=report.client_id)
+
+    return render(request, 'citizen/report_create.html', {
+        'page_title': 'Report a problem',
+        'active_nav': 'report',
+        'categories': categories,
+        'areas': areas,
+        'error': error,
+        'show_back': True,
+        'back_url': '/',
+    })
+
+
+def my_reports(request):
+    """List reports belonging to the signed-in citizen."""
+    if not request.user.is_authenticated:
+        return redirect('/accounts/sign-in/?next=/my-reports/')
+    reports = Report.objects.filter(reporter=request.user).order_by('-created_at')
+    return render(request, 'citizen/my_reports.html', {
+        'page_title': 'My reports',
+        'active_nav': 'my_reports',
+        'reports': reports,
+        'show_back': True,
+        'back_url': '/',
+    })
+
+
+def report_detail(request, client_id):
+    """Show one report and its timeline. Merged reports follow their main report."""
+    report = get_object_or_404(Report, client_id=client_id)
+    if report.merged_into_id:
+        report = report.merged_into
+    return render(request, 'citizen/report_detail.html', {
+        'page_title': f'Report {report.client_id}',
+        'report': report,
+        'show_back': True,
+        'back_url': '/my-reports/',
     })

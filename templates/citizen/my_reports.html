@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block shell_class %}app-shell citizen-shell{% endblock %}
+
+{% block content %}
+<section class="my-reports" aria-labelledby="reports-title">
+  <header class="page-heading">
+    <p>Your reports</p>
+    <h1 id="reports-title">My reports</h1>
+  </header>
+  {% if reports %}
+  <div class="report-list">
+    {% for report in reports %}
+    <a class="report-card" href="{% url 'report_detail' report.client_id %}">
+      <div class="report-card__meta">
+        <span>{{ report.category.name|default:'Problem' }}</span>
+        <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|timesince }} ago</time>
+      </div>
+      <strong>{{ report.landmark|default:'Location not added' }}</strong>
+      <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>You have not reported anything yet.</p>
+    <a class="landing-button landing-button--primary" href="{% url 'report_create' %}">Report a problem</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

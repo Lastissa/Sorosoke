@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}app-shell citizen-shell{% endblock %}
+
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ report.category.name|default:'Community problem' }} - SOROSOKE{% endblock %}
+
+{% block content %}
+<article class="report-detail" aria-labelledby="detail-title">
+  {% with photo=report.media.all|first %}
+  {% if photo %}
+  <img class="report-detail__photo" src="{{ photo.image.url }}" alt="Citizen report photo">
+  {% endif %}
+  {% endwith %}
+  <header class="page-heading report-detail__heading">
+    <p>Report {{ report.client_id|truncatechars:13 }}</p>
+    <h1 id="detail-title">{{ report.category.name|default:'Community problem' }}</h1>
+    <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+  </header>
+  {% if report.landmark %}<p class="report-detail__location">{{ report.landmark }}</p>{% endif %}
+  {% if report.description %}<p class="report-detail__description">{{ report.description|linebreaksbr }}</p>{% endif %}
+
+  <section aria-labelledby="timeline-title">
+    <h2 id="timeline-title">Status timeline</h2>
+    <ol class="timeline">
+      {% for update in report.updates.all %}
+      <li>
+        <span class="status-label status-label--{{ update.status }}">{{ update.get_status_display }}</span>
+        <time datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:'j M Y, H:i' }}</time>
+        {% if update.note %}<p>{{ update.note }}</p>{% endif %}
+      </li>
+      {% empty %}
+      <li>
+        <span class="status-label status-label--received">Received</span>
+        <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:'j M Y, H:i' }}</time>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</article>
+{% endblock %}

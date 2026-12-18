@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}app-shell citizen-shell{% endblock %}
+
+{% block content %}
+<section class="report-create" aria-labelledby="report-title">
+  <header class="page-heading">
+    <p>Community report</p>
+    <h1 id="report-title">Report a problem</h1>
+  </header>
+
+  {% if error %}<p class="field__error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="report-form">
+    {% csrf_token %}
+
+    <div class="report-photo">
+      <label for="photo">Photo</label>
+      <input id="photo" name="photo" type="file" accept="image/*" capture="environment">
+      <div class="report-photo__preview" id="photo-preview" hidden>
+        <img id="photo-preview-image" alt="Preview of the selected report photo">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="category">What needs attention?</label>
+      <select id="category" name="category" required>
+        <option value="">Choose a category</option>
+        {% for category in categories %}
+        <option value="{{ category.pk }}" {% if request.GET.category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="area">Local government area</label>
+      <select id="area" name="area">
+        <option value="">Choose an area</option>
+        {% for area in areas %}
+        <option value="{{ area.pk }}">{{ area.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="landmark">Nearby street or landmark</label>
+      <input id="landmark" name="landmark" autocomplete="street-address">
+    </div>
+
+    <input type="hidden" name="latitude" id="latitude">
+    <input type="hidden" name="longitude" id="longitude">
+    <button class="location-button" type="button" id="use-location">Use my location</button>
+
+    <div class="field">
+      <label for="description">Details <span>(optional)</span></label>
+      <textarea id="description" name="description" rows="5" placeholder="English, Yoruba, Pidgin or Hausa"></textarea>
+    </div>
+
+    <button class="landing-button landing-button--primary button--full" type="submit">Send report</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_body %}
+<script>
+  // Preview a selected image locally, before it is sent to the server.
+  document.getElementById('photo')?.addEventListener('change', function (event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var preview = document.getElementById('photo-preview');
+    var image = document.getElementById('photo-preview-image');
+    image.src = URL.createObjectURL(file);
+    preview.hidden = false;
+  });
+
+  // The browser supplies location without a network, and only as a result of citizen consent.
+  document.getElementById('use-location')?.addEventListener('click', function () {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function (position) {
+      document.getElementById('latitude').value = position.coords.latitude;
+      document.getElementById('longitude').value = position.coords.longitude;
+    });
+  });
+</script>
+{% endblock %}

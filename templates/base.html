@@ -85,6 +85,9 @@
 
   {# Page specific scripts and sheets go here. #}
   {% block extra_body %}{% endblock %}
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-label="Notifications"></div>
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/alpine.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 </body>
 </html>

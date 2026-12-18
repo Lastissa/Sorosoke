@@ -10,6 +10,8 @@ from django.urls import include, path
 urlpatterns = [
     # Django admin, titled SOROSOKE in accounts/apps.py.
     path('admin/', admin.site.urls),
+    # Account pages needed before a citizen can use the report flow.
+    path('accounts/', include('accounts.urls')),
     # Landing page and citizen pages.
     path('', include('reports.urls')),
 ]

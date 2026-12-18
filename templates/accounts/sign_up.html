@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}app-shell account-shell{% endblock %}
+
+{% block content %}
+<section class="auth-panel" aria-labelledby="sign-up-title" x-data="{showPassword:false,showPasswordAgain:false}">
+  <a class="auth-panel__brand" href="/" aria-label="SOROSOKE home">
+    <img src="{% static 'img/logo.png' %}" alt="SOROSOKE" width="2000" height="690">
+  </a>
+  <div class="auth-panel__heading">
+    <p>Create your account</p>
+    <h1 id="sign-up-title">Sign up</h1>
+  </div>
+  <p class="auth-panel__intro">Use SOROSOKE to report problems and follow updates.</p>
+  <div id="auth-feedback" aria-live="polite">{% if error %}{% include "partials/auth_error.html" %}{% endif %}</div>
+  <form class="auth-form" method="post" action="{% url 'sign_up' %}" hx-post="{% url 'sign_up' %}" hx-target="#auth-feedback" hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" autocomplete="name" placeholder="Your full name" required>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+    </div>
+    <div class="field field--password">
+      <label for="password">Password</label>
+      <div class="password-control">
+        <input id="password" name="password" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" placeholder="Create a password" required>
+        <button type="button" @click="showPassword = !showPassword" :aria-pressed="showPassword.toString()" x-text="showPassword ? 'Hide' : 'Show'">Show</button>
+      </div>
+    </div>
+    <div class="field field--password">
+      <label for="password_again">Password again</label>
+      <div class="password-control">
+        <input id="password_again" name="password_again" :type="showPasswordAgain ? 'text' : 'password'" autocomplete="new-password" placeholder="Repeat your password" required>
+        <button type="button" @click="showPasswordAgain = !showPasswordAgain" :aria-pressed="showPasswordAgain.toString()" x-text="showPasswordAgain ? 'Hide' : 'Show'">Show</button>
+      </div>
+    </div>
+    <button class="auth-submit" type="submit">
+      <span class="auth-submit__label">Create account</span>
+      <span class="auth-submit__loading" aria-hidden="true"><i></i>Creating account</span>
+    </button>
+  </form>
+  <p class="auth-panel__switch">Already registered? <a href="{% url 'sign_in' %}?next={{ next|urlencode }}">Sign in</a></p>
+</section>
+{% endblock %}
+
+{% block navigation %}{% endblock %}

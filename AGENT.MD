@@ -65,3 +65,4 @@ Both skills are saved in the project. Read them before building any page or writ
 
 -   Writing: `.agents/skills/humanizer/SKILL.md` (source: https://github.com/blader/humanizer). Run every piece of interface text, email text and doc text through it before saving.
 -   UI.MD controls the project (palette, font, 4px radius, no gradients, no hover lift, no parallax, no chart libraries). Use the available humanizer skill for writing. Make a page-specific design plan and check it against UI.MD and the brief before building.
+-   POST requests must not cause a full page reload. Use HTMX for server requests and partial responses; use Alpine.js for small local UI state. Vendored, locally served copies are preferred over external CDNs. Every submission must prevent duplicate requests and show its own sending, success or error state.
