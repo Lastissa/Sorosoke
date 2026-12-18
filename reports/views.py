@@ -7,6 +7,7 @@ import uuid
 import hashlib
 from decimal import Decimal, InvalidOperation
 from django.db.models import Avg, Count, Q
+from django.db import transaction
 from django.utils import timezone
 
 from django.http import HttpResponse
@@ -15,6 +16,7 @@ from django.template.loader import render_to_string
 
 from agencies.models import LocalGovernmentArea
 from reports.models import Category, Report, ReportMedia, SecureCaseLink
+from reports.triage import start_triage
 
 # How many fixed problems the landing page shows.
 LANDING_FIXED_LIMIT = 3
@@ -103,6 +105,7 @@ def report_create(request):
             photo = request.FILES.get('photo')
             if photo:
                 ReportMedia.objects.create(report=report, image=photo, kind='report', uploaded_by=request.user)
+            transaction.on_commit(lambda report_id=report.pk: start_triage(report_id))
             if request.headers.get('HX-Request') == 'true':
                 response = HttpResponse('')
                 response['HX-Redirect'] = f'/report/{report.client_id}/'

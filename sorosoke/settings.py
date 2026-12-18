@@ -153,6 +153,14 @@ TRIAGE_CONFIDENCE_THRESHOLD = 0.70
 # Reports of the same category closer than this are treated as duplicates.
 DUPLICATE_RADIUS_METRES = 50
 
+# OpenRouter triage settings. The key and model names stay in the environment.
+OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '')
+OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
+TRIAGE_MODEL = os.environ.get('TRIAGE_MODEL', '')
+TRIAGE_BACKUP_MODEL = os.environ.get('TRIAGE_BACKUP_MODEL', '')
+TRIAGE_TIMEOUT_SECONDS = 20
+TRIAGE_FORCE_FALLBACK = os.environ.get('TRIAGE_FORCE_FALLBACK', '0') == '1'
+
 # Used by the shared head tags in templates/base.html.
 SITE_NAME = 'SOROSOKE'
 SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8000').rstrip('/')
