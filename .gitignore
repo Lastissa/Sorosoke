@@ -1,7 +1,6 @@
 .sorosoke/
 node_modules/
 .env
-db.sqlite3
 media/
 staticfiles/
 __pycache__/
