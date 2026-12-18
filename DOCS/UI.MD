@@ -421,7 +421,7 @@ Respect `prefers-reduced-motion` by turning every motion off.
 
 ## 12. WRITING RULES FOR ALL INTERFACE TEXT
 
-Follow the humanizer guidance linked in Agent.md.
+Follow the humanizer skill saved at `.agents/skills/humanizer/SKILL.md` (see Agent.md).
 
 * Short sentences. Plain words. British spelling.
 * Say what happened and what to do next.

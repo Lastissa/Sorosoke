@@ -275,11 +275,19 @@ body:has(input:focus, textarea:focus, select:focus) .bottom-nav {
 
 /* From 768px up, the wide pages turn the bottom navigation into a normal row. */
 @media (min-width: 768px) {
+  /* Top bar first, then the navigation row, then the page. Order moves them without changing the HTML. */
+  .wide-shell .top-bar {
+    order: -3;
+  }
+
   .wide-shell .bottom-nav {
+    order: -2;
     position: static;
     grid-template-columns: repeat(4, 1fr);
     height: var(--nav-height);
     padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
   }
 }
 

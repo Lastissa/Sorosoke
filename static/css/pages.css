@@ -1,1 +1,349 @@
-/* Page-specific rules are added when each page in UI.md is built. */
+/* PAGE STYLES: rules that belong to one page. Shared pieces live in components.css. */
+/* Only tokens from tokens.css and the spacing steps 4, 8, 12, 16, 24, 32, 48 are used. */
+
+/* Side padding of .content, kept in one place so the hero can bleed to the edges. */
+:root {
+  --page-pad: 16px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-pad: 24px;
+  }
+}
+
+/* Small icon used inside status labels and text. */
+.icon--small {
+  width: 16px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------------ */
+/* LANDING PAGE (UI.MD section 6.1)                                    */
+/* ------------------------------------------------------------------ */
+
+/* Section rhythm: every landing section is separated by the same 48px. */
+.section {
+  margin-top: 48px;
+}
+
+.section > h2 {
+  margin-bottom: 16px;
+}
+
+/* Hero: text first on phones, text and photo side by side on wide screens. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 32px;
+  /* Bleed past the content padding so the pattern reaches the screen edges. */
+  margin: calc(var(--page-pad) * -1) calc(var(--page-pad) * -1) 0;
+  padding: 32px var(--page-pad) 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Woven pattern behind the hero. Low contrast so the text on top stays easy to read. */
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: var(--green);
+  opacity: 0.07;
+}
+
+/* Headline: 28px on phones, 36px from 768px up, as set in UI.MD section 3.2. */
+.hero h1 {
+  margin-bottom: 24px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons stack on phones with 8px between them, so each tap target stays clear. */
+.hero__actions {
+  display: grid;
+  gap: 8px;
+}
+
+.hero__note {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* Photo with a hard green frame offset behind it. A border, not a shadow. */
+.hero__photo {
+  position: relative;
+  margin: 0 12px 12px 0;
+}
+
+.hero__photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translate(12px, 12px);
+  border: 2px solid var(--green);
+  border-radius: var(--radius);
+}
+
+/* Fixed 4 to 3 crop so the page never jumps when the photo loads. */
+.hero__photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
+}
+
+/* How it works: three steps in a column on phones, three columns on wide screens. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* Square number block, because the steps really are a sequence. */
+.step__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 12px;
+  background: var(--green);
+  color: var(--surface);
+  font-weight: 800;
+  border-radius: var(--radius);
+}
+
+.step h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.step p {
+  margin-bottom: 16px;
+  color: var(--ink-soft);
+}
+
+/* Pushes the example label to the bottom so the three labels line up across the row. */
+.step .label {
+  margin-top: auto;
+}
+
+/* Category grid: two columns on phones, three from 768px up. */
+.category-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Overrides the sibling spacing from .card, because the grid already sets the gap. */
+.category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  min-height: 96px;
+  margin-top: 0 !important;
+  font-weight: 600;
+  transition: background-color 150ms;
+}
+
+.category-card .icon {
+  color: var(--green);
+}
+
+/* Pressed state: tint for 150ms. No lift, no glow. */
+.category-card:active {
+  background: var(--green-tint);
+}
+
+/* Poor network note: one icon beside one short paragraph. */
+.offline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background: var(--green-tint);
+  border-radius: var(--radius);
+}
+
+.offline-note .icon {
+  margin-top: 4px;
+  color: var(--green);
+}
+
+.offline-note h2 {
+  margin-bottom: 4px;
+}
+
+.offline-note p {
+  margin: 0;
+}
+
+/* Recently fixed list. */
+.fixed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.fixed-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0 !important;
+}
+
+/* Fixed square thumbnail so rows keep their height while photos load. */
+.fixed-card img {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.fixed-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fixed-card__time {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* Agency block: separated by a line, left aligned like the rest. */
+.agency-block {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.agency-block p {
+  max-width: 60ch;
+}
+
+/* Footer: three band stripe on top, then contact and links. */
+.site-footer {
+  margin-top: 48px;
+}
+
+/* Green, white, green. The outer bands are pseudo elements, so no gradient is needed. */
+.site-footer__stripe {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 8px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.site-footer__stripe::before,
+.site-footer__stripe::after {
+  content: "";
+  background: var(--green);
+}
+
+.site-footer__stripe::before {
+  grid-column: 1;
+}
+
+.site-footer__stripe::after {
+  grid-column: 3;
+}
+
+/* Bottom padding keeps the last link clear of the fixed bottom navigation on phones. */
+.site-footer__body {
+  padding: 24px var(--page-pad) calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);
+}
+
+.site-footer__body p {
+  max-width: 60ch;
+}
+
+.site-footer__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+/* 48px tall so every footer link is an easy tap target. */
+.site-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* Wide screens: side by side hero, three column steps and categories. */
+@media (min-width: 768px) {
+  .hero {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 48px;
+    padding-top: 48px;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  /* Buttons sit side by side and keep their natural width. */
+  .hero__actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .hero__actions .button--full {
+    width: auto;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .fixed-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The navigation is a top row on wide screens, so the footer needs no extra padding. */
+  .site-footer__body {
+    padding-bottom: 32px;
+  }
+}
