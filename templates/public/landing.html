@@ -1,152 +1,100 @@
-{# LANDING PAGE: says what SOROSOKE does in plain words, then gets the person to report. See UI.MD section 6.1. #}
+{# Landing page: real Kwara problems, an image-led hero and clear next actions. #}
 {% extends "base.html" %}
 {% load static %}
 
-{# Wide pages use the 960px shell instead of the narrow phone column. #}
-{% block shell_class %}wide-shell{% endblock %}
+{% block shell_class %}wide-shell landing-shell{% endblock %}
+
+{% block og_type %}website{% endblock %}
+{% block og_image %}{{ SITE_URL }}{% static 'img/logo.png' %}{% endblock %}
+{% block twitter_title %}SOROSOKE{% endblock %}
 
 {% block content %}
-
-{# HERO: headline, the two main buttons and one real photo. The woven pattern sits behind it. #}
-<section class="hero" aria-labelledby="hero-title">
-  {# Decorative woven pattern, inspired by traditional textiles. Under 2KB, hidden from screen readers. #}
-  <svg class="hero__pattern" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <pattern id="woven" width="48" height="48" patternUnits="userSpaceOnUse">
-        <path d="M24 4 44 24 24 44 4 24Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M24 14 34 24 24 34 14 24Z" fill="currentColor"/>
-        <path d="M0 8V0h8M40 0h8v8M48 40v8h-8M8 48H0v-8" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#woven)"/>
-  </svg>
-
-  <div class="hero__text">
-    <h1 id="hero-title">Report a bad road, blocked drain or dump site. We send it to the right office and keep checking until it is fixed.</h1>
-    <div class="hero__actions">
-      {# Primary action first, so a thumb reaches it. Both buttons are full width on phones. #}
-      <a class="button button--primary button--full" href="/report/">Report a problem</a>
-      <a class="button button--secondary button--full" href="/public/">See reported problems</a>
+<section class="landing-hero" aria-labelledby="hero-title">
+  <div class="landing-hero__copy">
+    <p class="landing-kicker">Sorosoke · Yoruba for “speak up”</p>
+    <h1 id="hero-title">Put a community problem on record.</h1>
+    <p class="landing-lede">Sorosoke sends what you report to the responsible office, then keeps the case moving and visible until action is confirmed.</p>
+    <div class="landing-actions">
+      <a class="landing-button landing-button--primary" href="/report/">Report a problem <span aria-hidden="true">→</span></a>
+      <a class="landing-button landing-button--quiet" href="/public/">See public reports</a>
     </div>
-    <p class="hero__note">Sorosoke is Yoruba for &ldquo;speak up&rdquo;.</p>
   </div>
 
-  {# Real photo, cropped to 4 to 3. The green frame behind it is drawn in CSS. #}
-  <figure class="hero__photo">
-    <picture>
-      <source srcset="{% static 'img/dump-site.webp' %}" type="image/webp">
-      <img src="{% static 'img/dump-site.jpg' %}" width="584" height="438" fetchpriority="high"
-           alt="Refuse piled along a roadside drain, spilling onto the road.">
-    </picture>
-  </figure>
+  <div class="problem-grid" aria-label="Examples of community problems">
+    <figure class="problem-grid__main">
+      <img src="{% static 'img/pothole.webp' %}" alt="Pothole on a road" width="300" height="162">
+      <figcaption>Pothole <span>Kwara road</span></figcaption>
+    </figure>
+    <figure class="problem-grid__top">
+      <img src="{% static 'img/dump-site.webp' %}" alt="Refuse piled beside a road" width="584" height="525">
+      <figcaption>Dump site <span>Ilorin</span></figcaption>
+    </figure>
+    <figure class="problem-grid__bottom">
+      <img src="{% static 'img/street-light.webp' %}" alt="Broken street light structure" width="384" height="520">
+      <figcaption>Street light <span>Needs attention</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="landing-flow" aria-label="What happens after a report">
+    <p class="landing-flow__title">One report, three clear stages</p>
+    <ol>
+      <li><span>01</span><strong>Record</strong><small>Photo and location</small></li>
+      <li><span>02</span><strong>Route</strong><small>Responsible office</small></li>
+      <li><span>03</span><strong>Follow</strong><small>Status to confirmed fix</small></li>
+    </ol>
+  </div>
 </section>
 
-{# HOW IT WORKS: a real sequence, so the steps are numbered. Each step shows the label the citizen will see. #}
-<section class="section" aria-labelledby="how-title">
-  <h2 id="how-title">How it works</h2>
-  <ol class="steps">
-    <li class="step">
-      <span class="step__number" aria-hidden="true">1</span>
-      <h3>Report it with a photo</h3>
-      <p>Take a photo, add the street or a landmark and send it. It takes less than a minute.</p>
-      <span class="label label--received">
-        <svg class="icon icon--small" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-check"></use></svg>
-        Received
-      </span>
-    </li>
-    <li class="step">
-      <span class="step__number" aria-hidden="true">2</span>
-      <h3>We send it to the right agency</h3>
-      <p>We read your report and pass it to the office that looks after that road, drain or dump site.</p>
-      <span class="label label--routed">
-        <svg class="icon icon--small" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-send"></use></svg>
-        Sent to agency
-      </span>
-    </li>
-    <li class="step">
-      <span class="step__number" aria-hidden="true">3</span>
-      <h3>You follow it until it is fixed</h3>
-      <p>Every update shows on your report page and in your email. When the agency says it is done, you confirm it.</p>
-      <span class="label label--resolved">
-        <svg class="icon icon--small" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-check-circle"></use></svg>
-        Fixed
-      </span>
-    </li>
-  </ol>
-</section>
-
-{# WHAT YOU CAN REPORT: one card per category, read from the database. Hidden until categories are seeded. #}
 {% if nav_categories %}
-<section class="section" aria-labelledby="categories-title">
-  <h2 id="categories-title">What you can report</h2>
-  <ul class="category-grid">
+<section class="landing-categories" aria-labelledby="category-title">
+  <div class="landing-section-heading">
+    <p>Currently supported</p>
+    <h2 id="category-title">Tell us what needs attention.</h2>
+  </div>
+  <div class="category-rail">
     {% for category in nav_categories %}
-    <li>
-      {# The slug preselects the category on the report form. #}
-      <a class="card category-card" href="/report/?category={{ category.slug|urlencode }}">
-        <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-{{ category.icon }}"></use></svg>
-        <span>{{ category.name }}</span>
-      </a>
-    </li>
+    <a href="/report/?category={{ category.slug|urlencode }}">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-{{ category.icon }}"></use></svg>
+      <span>{{ category.name }}</span>
+      <b aria-hidden="true">↗</b>
+    </a>
     {% endfor %}
-  </ul>
-</section>
-{% endif %}
-
-{# POOR NETWORK: one short paragraph and one small icon. #}
-<section class="section offline-note" aria-labelledby="network-title">
-  <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-phone"></use></svg>
-  <div>
-    <h2 id="network-title">Works with poor network</h2>
-    <p>No signal on the road? Write your report anyway. It is saved on your phone and sent when the network comes back.</p>
   </div>
 </section>
-
-{# RECENT FIXED PROBLEMS: real data only. The whole section is hidden when nothing has been fixed yet. #}
-{% if recent_fixed %}
-<section class="section" aria-labelledby="fixed-title">
-  <h2 id="fixed-title">Recently fixed</h2>
-  <ul class="fixed-list">
-    {% for item in recent_fixed %}
-    <li>
-      <a class="card fixed-card" href="/report/{{ item.client_id }}/">
-        {% if item.photo_url %}
-        {# Fixed square size so the list does not jump while photos load. #}
-        <img src="{{ item.photo_url }}" width="72" height="72" loading="lazy"
-             alt="Photo of the problem: {{ item.category|lower }}.">
-        {% endif %}
-        <span class="fixed-card__text">
-          <strong>{{ item.category }}</strong>
-          {% if item.landmark %}<span>{{ item.landmark|truncatechars:60 }}</span>{% endif %}
-          <span class="fixed-card__time">Fixed {{ item.fixed_on|timesince }} ago</span>
-        </span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
-</section>
 {% endif %}
 
-{# FOR AGENCIES: one short block with one button. #}
-<section class="section agency-block" aria-labelledby="agency-title">
-  <h2 id="agency-title">Are you from a government agency?</h2>
-  <p>Claim your agency page to see every report sent to you and answer them in one place.</p>
-  <a class="button button--secondary" href="/agency/claim/">Claim your agency page</a>
+<section class="landing-network" aria-labelledby="network-title">
+  <div>
+    <p>No signal is not a reason to wait.</p>
+    <h2 id="network-title">Write it down now. Send it when the network returns.</h2>
+  </div>
+  <a class="landing-button landing-button--secondary" href="/report/">Start a report</a>
 </section>
 
+{% if recent_fixed %}
+<section class="landing-fixed" aria-labelledby="fixed-title">
+  <h2 id="fixed-title">Fixed in the community</h2>
+  <div class="fixed-strip">
+    {% for item in recent_fixed %}
+    <a href="/report/{{ item.client_id }}/">
+      {% if item.photo_url %}<img src="{{ item.photo_url }}" alt="Photo of {{ item.category|lower }}" width="72" height="72">{% endif %}
+      <span><strong>{{ item.category }}</strong>{% if item.landmark %}<small>{{ item.landmark }}</small>{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}
 
-{# FOOTER: green, white, green stripe on top, then contact and links. No social icons until real accounts exist. #}
 {% block navigation %}
-<footer class="site-footer">
-  <div class="site-footer__stripe" aria-hidden="true"></div>
-  <div class="site-footer__body">
-    <p><strong>SOROSOKE</strong> sends problems on Kwara State roads and drains to the office that can fix them.</p>
-    <ul class="site-footer__links">
-      <li><a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a></li>
-      <li><a href="/public/">Public dashboard</a></li>
-      <li><a href="/agency/claim/">Claim your agency page</a></li>
-    </ul>
+<footer class="landing-footer">
+  <div class="landing-footer__mark">
+    <img src="{% static 'img/logo.png' %}" alt="SOROSOKE" width="2000" height="690">
+  </div>
+  <div class="landing-footer__links">
+    <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>
+    <a href="/public/">Public dashboard</a>
+    <a href="/agency/claim/">Agency claim</a>
   </div>
 </footer>
 {% include "partials/citizen_nav.html" %}

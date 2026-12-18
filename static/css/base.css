@@ -136,6 +136,9 @@ a {
 }
 
 .top-bar__wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink);

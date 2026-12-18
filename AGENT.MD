@@ -63,6 +63,5 @@ LASTLY NEVER FORGET : **humaize worings and stop using generic ai slop word arti
 
 Both skills are saved in the project. Read them before building any page or writing any interface text.
 
--   Design: `.agents/skills/frontend-design/SKILL.md` (source: https://github.com/anthropics/skills). Before writing code for a page, write a short design plan (named hex colours, type roles, layout sketch, principles) and check it against UI.MD and the brief. Build, then critique with a screenshot at 360px and 1280px.
 -   Writing: `.agents/skills/humanizer/SKILL.md` (source: https://github.com/blader/humanizer). Run every piece of interface text, email text and doc text through it before saving.
--   If a skill and DOCS/UI.MD disagree, UI.MD wins (palette, font, 4px radius, no gradients, no hover lift, no parallax, no chart libraries). The skills decide everything UI.MD leaves open: layout, composition, type scale use, spacing rhythm and the single memorable element of each page.
+-   UI.MD controls the project (palette, font, 4px radius, no gradients, no hover lift, no parallax, no chart libraries). Use the available humanizer skill for writing. Make a page-specific design plan and check it against UI.MD and the brief before building.

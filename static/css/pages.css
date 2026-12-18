@@ -1,349 +1,190 @@
-/* PAGE STYLES: rules that belong to one page. Shared pieces live in components.css. */
-/* Only tokens from tokens.css and the spacing steps 4, 8, 12, 16, 24, 32, 48 are used. */
+/* Large, deferred landing enhancements. Core first-screen styling is in mini.css. */
 
-/* Side padding of .content, kept in one place so the hero can bleed to the edges. */
-:root {
-  --page-pad: 16px;
+.landing-shell .bottom-nav { display:none; }
+
+.landing-hero__copy { animation: land-in 650ms ease both; }
+.problem-grid { animation: land-in 850ms 100ms ease both; }
+
+.problem-grid figure::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:rgba(27,42,34,.14);
+  transition:background-color 300ms;
 }
 
-@media (min-width: 768px) {
-  :root {
-    --page-pad: 24px;
-  }
+.problem-grid figure:hover::after { background:rgba(27,42,34,0); }
+.problem-grid img { transition:transform 700ms cubic-bezier(.2,.8,.2,1), filter 700ms; }
+.problem-grid figure:hover img { transform:scale(1.04); filter:saturate(1.08); }
+
+.landing-button {
+  transition:background-color 150ms,color 150ms,transform 150ms,border-radius 150ms;
 }
 
-/* Small icon used inside status labels and text. */
-.icon--small {
-  width: 16px;
-  height: 16px;
+.landing-button--primary:hover {
+  background:var(--ink);
+  border-color:var(--ink);
+  border-radius:12px 2px 12px 2px;
+  transform:translateY(-2px);
 }
 
-/* ------------------------------------------------------------------ */
-/* LANDING PAGE (UI.MD section 6.1)                                    */
-/* ------------------------------------------------------------------ */
-
-/* Section rhythm: every landing section is separated by the same 48px. */
-.section {
-  margin-top: 48px;
+.landing-button--quiet:hover {
+  background:var(--surface);
+  border-color:var(--green);
+  transform:translateY(-2px);
 }
 
-.section > h2 {
-  margin-bottom: 16px;
+.landing-button:active { transform:translateY(1px); filter:brightness(.92); }
+
+.landing-flow {
+  opacity:.96;
+  animation:land-in 650ms 260ms ease both;
 }
 
-/* Hero: text first on phones, text and photo side by side on wide screens. */
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 32px;
-  /* Bleed past the content padding so the pattern reaches the screen edges. */
-  margin: calc(var(--page-pad) * -1) calc(var(--page-pad) * -1) 0;
-  padding: 32px var(--page-pad) 48px;
-  border-bottom: 1px solid var(--line);
+.landing-flow li {
+  position:relative;
 }
 
-/* Woven pattern behind the hero. Low contrast so the text on top stays easy to read. */
-.hero__pattern {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  color: var(--green);
-  opacity: 0.07;
+.landing-flow li:not(:last-child)::after {
+  content:"";
+  position:absolute;
+  right:-7px;
+  top:50%;
+  width:14px;
+  height:1px;
+  background:var(--line);
 }
 
-/* Headline: 28px on phones, 36px from 768px up, as set in UI.MD section 3.2. */
-.hero h1 {
-  margin-bottom: 24px;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+.landing-categories {
+  padding:72px 48px;
+  background:var(--surface);
 }
 
-/* Buttons stack on phones with 8px between them, so each tap target stays clear. */
-.hero__actions {
-  display: grid;
-  gap: 8px;
+.landing-section-heading {
+  display:grid;
+  grid-template-columns:.35fr .65fr;
+  align-items:end;
+  gap:32px;
+  margin-bottom:32px;
 }
 
-.hero__note {
-  margin: 16px 0 0;
-  font-size: 14px;
-  color: var(--ink-soft);
+.landing-section-heading p {
+  margin:0;
+  color:var(--green);
+  font-weight:750;
 }
 
-/* Photo with a hard green frame offset behind it. A border, not a shadow. */
-.hero__photo {
-  position: relative;
-  margin: 0 12px 12px 0;
+.landing-section-heading h2 {
+  margin:0;
+  max-width:16ch;
+  font-size:48px;
+  line-height:1;
+  letter-spacing:-.035em;
 }
 
-.hero__photo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  transform: translate(12px, 12px);
-  border: 2px solid var(--green);
-  border-radius: var(--radius);
+.category-rail { border-top:1px solid var(--ink); }
+
+.category-rail a {
+  display:grid;
+  grid-template-columns:48px 1fr 48px;
+  align-items:center;
+  min-height:88px;
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
+  text-decoration:none;
+  font-size:24px;
+  font-weight:700;
 }
 
-/* Fixed 4 to 3 crop so the page never jumps when the photo loads. */
-.hero__photo img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--line);
+.category-rail a b {
+  justify-self:end;
+  font-size:28px;
+  font-weight:400;
+  transition:transform 150ms;
 }
 
-/* How it works: three steps in a column on phones, three columns on wide screens. */
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
+.category-rail a:hover b { transform:translate(4px,-4px); }
+
+.landing-network {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:end;
+  gap:32px;
+  margin:0 48px 72px;
+  padding:48px;
+  background:var(--green-tint);
+  border:1px solid #BDD8C5;
+  border-radius:var(--radius);
 }
 
-.step {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+.landing-network p { margin:0 0 8px; color:var(--green); font-weight:750; }
+.landing-network h2 { max-width:24ch; margin:0; font-size:40px; line-height:1.05; letter-spacing:-.025em; }
+.landing-button--secondary { background:var(--surface); }
+
+.landing-fixed { padding:48px; border-top:1px solid var(--line); }
+.fixed-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+
+.fixed-strip a {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:96px;
+  padding:12px;
+  color:var(--ink);
+  text-decoration:none;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
 }
 
-/* Square number block, because the steps really are a sequence. */
-.step__number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 12px;
-  background: var(--green);
-  color: var(--surface);
-  font-weight: 800;
-  border-radius: var(--radius);
+.fixed-strip img { width:72px;height:72px;object-fit:cover;border-radius:var(--radius); }
+.fixed-strip span,.fixed-strip small { display:block; }
+
+.landing-footer {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:end;
+  gap:32px;
+  padding:48px;
+  background:var(--ink);
+  color:var(--surface);
 }
 
-.step h3 {
-  margin: 0 0 4px;
-  font-size: 18px;
-  line-height: 1.2;
+.landing-footer__mark img { width:330px;height:auto;filter:invert(1); }
+.landing-footer__links { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:24px; }
+.landing-footer__links a { color:var(--surface); }
+
+@keyframes land-in {
+  from { opacity:0; transform:translateY(18px); }
+  to { opacity:1; transform:translateY(0); }
 }
 
-.step p {
-  margin-bottom: 16px;
-  color: var(--ink-soft);
-}
+@media (max-width:767px) {
+  .landing-categories { padding:48px 16px; }
+  .landing-section-heading { grid-template-columns:1fr; gap:8px; }
+  .landing-section-heading h2 { font-size:38px; }
+  .category-rail a { min-height:72px;font-size:18px; }
 
-/* Pushes the example label to the bottom so the three labels line up across the row. */
-.step .label {
-  margin-top: auto;
-}
-
-/* Category grid: two columns on phones, three from 768px up. */
-.category-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-/* Overrides the sibling spacing from .card, because the grid already sets the gap. */
-.category-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  height: 100%;
-  min-height: 96px;
-  margin-top: 0 !important;
-  font-weight: 600;
-  transition: background-color 150ms;
-}
-
-.category-card .icon {
-  color: var(--green);
-}
-
-/* Pressed state: tint for 150ms. No lift, no glow. */
-.category-card:active {
-  background: var(--green-tint);
-}
-
-/* Poor network note: one icon beside one short paragraph. */
-.offline-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px;
-  background: var(--green-tint);
-  border-radius: var(--radius);
-}
-
-.offline-note .icon {
-  margin-top: 4px;
-  color: var(--green);
-}
-
-.offline-note h2 {
-  margin-bottom: 4px;
-}
-
-.offline-note p {
-  margin: 0;
-}
-
-/* Recently fixed list. */
-.fixed-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.fixed-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 0 !important;
-}
-
-/* Fixed square thumbnail so rows keep their height while photos load. */
-.fixed-card img {
-  flex: 0 0 72px;
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: var(--radius);
-}
-
-.fixed-card__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.fixed-card__time {
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-
-/* Agency block: separated by a line, left aligned like the rest. */
-.agency-block {
-  padding-top: 32px;
-  border-top: 1px solid var(--line);
-}
-
-.agency-block p {
-  max-width: 60ch;
-}
-
-/* Footer: three band stripe on top, then contact and links. */
-.site-footer {
-  margin-top: 48px;
-}
-
-/* Green, white, green. The outer bands are pseudo elements, so no gradient is needed. */
-.site-footer__stripe {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  height: 8px;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-}
-
-.site-footer__stripe::before,
-.site-footer__stripe::after {
-  content: "";
-  background: var(--green);
-}
-
-.site-footer__stripe::before {
-  grid-column: 1;
-}
-
-.site-footer__stripe::after {
-  grid-column: 3;
-}
-
-/* Bottom padding keeps the last link clear of the fixed bottom navigation on phones. */
-.site-footer__body {
-  padding: 24px var(--page-pad) calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);
-}
-
-.site-footer__body p {
-  max-width: 60ch;
-}
-
-.site-footer__links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-}
-
-/* 48px tall so every footer link is an easy tap target. */
-.site-footer__links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-}
-
-/* Wide screens: side by side hero, three column steps and categories. */
-@media (min-width: 768px) {
-  .hero {
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    gap: 48px;
-    padding-top: 48px;
+  .landing-network {
+    grid-template-columns:1fr;
+    margin:0 16px 48px;
+    padding:32px 16px;
   }
 
-  .hero h1 {
-    font-size: 36px;
+  .landing-network h2 { font-size:34px; }
+  .landing-fixed { padding:32px 16px; }
+  .fixed-strip { grid-template-columns:1fr; }
+
+  .landing-footer {
+    grid-template-columns:1fr;
+    padding:32px 16px 96px;
   }
 
-  /* Buttons sit side by side and keep their natural width. */
-  .hero__actions {
-    display: flex;
-    gap: 12px;
-  }
+  .landing-footer__mark img { width:240px; }
+  .landing-footer__links { justify-content:flex-start; }
+  .landing-flow li:not(:last-child)::after { display:none; }
+}
 
-  .hero__actions .button--full {
-    width: auto;
-  }
-
-  .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .category-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .fixed-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* The navigation is a top row on wide screens, so the footer needs no extra padding. */
-  .site-footer__body {
-    padding-bottom: 32px;
-  }
+@media (prefers-reduced-motion:reduce) {
+  .landing-hero__copy,.problem-grid,.landing-flow { animation:none; }
+  .problem-grid img,.landing-button,.category-rail a b { transition:none; }
 }

@@ -1,4 +1,4 @@
-{# Top bar: optional back arrow (set show_back and back_url), wordmark and account link. #}
+{# Top bar: project logo, desktop links and account link. #}
 {% load static %}
 <div class="top-bar">
   {% if show_back %}
@@ -6,8 +6,14 @@
       <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-arrow-left"></use></svg>
     </a>
   {% endif %}
-  <a class="top-bar__wordmark" href="/">SOROSOKE</a>
-  <span class="top-bar__spacer"></span>
+  <a class="top-bar__brand" href="/" aria-label="SOROSOKE home">
+    <img src="{% static 'img/logo.png' %}" alt="" width="2000" height="690">
+  </a>
+  <nav class="top-bar__nav" aria-label="Primary navigation">
+    <a href="/report/"{% if active_nav == 'report' %} aria-current="page"{% endif %}>Report</a>
+    <a href="/my-reports/"{% if active_nav == 'my_reports' %} aria-current="page"{% endif %}>My reports</a>
+    <a href="/public/"{% if active_nav == 'public' %} aria-current="page"{% endif %}>Public</a>
+  </nav>
   <a class="top-bar__account" href="/accounts/sign-in/" aria-label="Account">
     <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-user"></use></svg>
   </a>
