@@ -44,7 +44,9 @@ class Agency(models.Model):
     slug = models.SlugField(max_length=200, unique=True)
 
     # The only address that receives claim links and secure case links.
-    official_email = models.EmailField()
+    # Null means the administrator has not confirmed one yet. No email is sent to
+    # this agency until it is filled in, and the administrator is told instead.
+    official_email = models.EmailField(null=True, blank=True)
 
     # Phone shown as a tel link. Blank means no phone is published.
     phone = models.CharField(max_length=30, blank=True)

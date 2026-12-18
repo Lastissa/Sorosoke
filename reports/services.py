@@ -56,8 +56,12 @@ def _is_agency_actor(actor, report, secure_link):
     return staff is not None and staff.agency_id == report.agency_id
 
 
-def change_status(report, new_status, actor, note='', secure_link=None):
-    """Move a report to a new status, write the timeline row and notify people."""
+def change_status(report, new_status, actor, note='', secure_link=None, message=''):
+    """Move a report to a new status, write the timeline row and notify people.
+
+    message is optional. It replaces the default sentence sent to the citizen, for example
+    the question triage asks or the name of the agency a report was sent to.
+    """
     old_status = report.status
 
     if new_status not in ALLOWED_CHANGES.get(old_status, set()):
@@ -113,12 +117,25 @@ def change_status(report, new_status, actor, note='', secure_link=None):
     report.save()
 
     label = Report.Status(new_status).label
+
+    # This function is the only place that tells the citizen about a status change.
+    # Callers such as triage pass message to replace the default sentence, so the citizen gets one notice.
     if report.reporter_id:
         Notification.objects.create(
             user_id=report.reporter_id,
             report=report,
             kind=Notification.Kind.STATUS_CHANGED,
-            message=f'Your report {report.client_id} is now {label}.',
+            message=message or f'Your report {report.client_id} is now {label}.',
+        )
+
+    # People whose report was merged into this one follow the main report's progress.
+    # Their own report stays as it is, so each notice points to their own report.
+    for duplicate in report.duplicates.exclude(reporter_id=report.reporter_id):
+        Notification.objects.create(
+            user_id=duplicate.reporter_id,
+            report=duplicate,
+            kind=Notification.Kind.STATUS_CHANGED,
+            message=f'The problem you reported is now {label}.',
         )
     if report.agency_id and actor is not None and actor.pk != report.reporter_id:
         Notification.objects.create(

@@ -55,7 +55,8 @@ class Agency(models.Model):
     name = models.CharField(max_length=200, unique=True)
 
     # Where claim links and secure case links are sent. Only this address is trusted.
-    official_email = models.EmailField()
+    # Null means not confirmed yet. Nothing is emailed to this agency until it is filled in.
+    official_email = models.EmailField(null=True, blank=True)
 
     # Current verification stage. Starts as Listed.
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.LISTED)
@@ -111,7 +112,7 @@ Settings for this model: `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = ["full_n
 |---|---|---|
 | name | text, unique | Official name |
 | slug | slug, unique | For links |
-| official_email | email | The only address that receives claim links and secure case links |
+| official_email | email, null, blank | The only address that receives claim links and secure case links. Null until the owner confirms one. While null, no claim link or secure case link is created or sent for this agency |
 | phone | text, blank | Shown as a `tel:` link |
 | status | choice | `listed`, `pending_check`, `verified`, `suspended` (default `listed`) |
 | areas | many-to-many to LocalGovernmentArea | Empty means the agency covers the whole state |
@@ -306,7 +307,15 @@ Statuses stored on `Report.status`:
 | resolved | reopened | Citizen who reported it |
 | reopened | in_progress | Agency |
 
-Put this table in code as one dictionary in `reports/services.py`. One function, `change_status(report, new_status, actor, note, secure_link=None)`, checks the table, writes the `StatusUpdate` row, updates the report, and creates notifications. **No other code may set `Report.status` directly.**
+Put this table in code as one dictionary in `reports/services.py`. One function, `change_status(report, new_status, actor, note, secure_link=None, message="")`, checks the table, writes the `StatusUpdate` row, updates the report, and creates notifications. **No other code may set `Report.status` directly.**
+
+Notification rules for `change_status`:
+
+* It is the **only** code that notifies the citizen about a status change. Other code (for example triage) passes `message` to replace the default sentence. This way the citizen gets one notice per change, not two.
+* It also notifies every citizen whose report was merged into this one (see `merged_into` in 2.7), with a notice that points to their own report.
+* Agency alerts for a new case are created by the code that routes the report.
+
+**Merged reports:** a report with `merged_into` set keeps its own status (`received`) and is hidden from agency queues and dashboard totals. Its page shows the main report's status and timeline as read-only. Only the citizen who sent the main report may close or reopen it.
 
 ---
 
@@ -315,7 +324,7 @@ Put this table in code as one dictionary in `reports/services.py`. One function,
 1. An agency has at most one head account (database constraint in 2.3).
 2. A user belongs to at most one agency.
 3. Agencies are created only by the administrator.
-4. Claim links and secure case links go only to `Agency.official_email`.
+4. Claim links and secure case links go only to `Agency.official_email`. If it is null, nothing is sent. The report is still routed, it appears in the administrator's "needs a human" list, and the citizen sees no difference.
 5. Raw tokens are never stored. Only hashes. Tokens are long random strings.
 6. A secure case link works for one report only and expires after 7 days. Every use writes an `ActionLog` row and raises `use_count`.
 7. Only the citizen who reported may close or reopen their report.

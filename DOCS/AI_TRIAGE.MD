@@ -76,7 +76,7 @@ Send only this:
 
 If there is no photo, send the text only.
 
-The "handles" text per agency comes from SEED.md (section 4).
+The "handles" text per agency comes from SEED.md (section 4). Keep it as one constant dictionary, `AGENCY_HANDLES`, in `reports/triage.py`, keyed by agency slug. It is not a database field.
 
 ---
 
@@ -164,18 +164,19 @@ Run every check. If any one fails, treat the whole AI answer as failed and go to
 
 Follow this order. The first rule that matches wins.
 
-1. **Needs details.** If `needs_details` is true, or `category_slug` is null, or the category is "Other": save the `TriageResult`, call `change_status(report, "needs_details", actor=None, note=question)`, and notify the citizen with `question_for_citizen`. Stop. When the citizen answers, the status goes back to `received` and triage runs again, at most 2 times per report in total. After the second time, the report goes to the administrator queue (stays `received`, with `failure_note` set to "Needs a human").
+1. **Needs details.** If `needs_details` is true, or `category_slug` is null, or the category is "Other": save the `TriageResult` and call `change_status(report, "needs_details", actor=None, note=question, message=question)`. `change_status` sends the question to the citizen, so triage creates no notification of its own. Stop. When the citizen answers, the status goes back to `received` and triage runs again, at most 2 times per report in total. After the second time, the report goes to the administrator queue (stays `received`, with `failure_note` set to "Needs a human").
 2. **Low confidence.** If `confidence` is below `TRIAGE_CONFIDENCE_THRESHOLD`: same as rule 1, but the question is "Which of these best describes the problem?" with the category names listed. Do not route on a guess.
-3. **Duplicate check.** Using the category the AI chose, look for an open report within `DUPLICATE_RADIUS_METRES` (DATA.md section 5). If one exists, set `merged_into` on this report, notify the citizen that the problem was already reported and they are counted, and stop. A merged report is hidden from agency queues and from dashboard totals, and its status shown to the citizen is the status of the parent report.
+3. **Duplicate check.** Using the category the AI chose, look for an open report within `DUPLICATE_RADIUS_METRES` (DATA.md section 5). If one exists, set `merged_into` on this report, create one notification for the citizen ("This problem was already reported. You are counted with the others."), and stop. The merged report stays `received` and is hidden from agency queues and dashboard totals. Its page shows the parent report's status and timeline as read-only, and `change_status` notifies the citizen each time the parent changes (DATA.md section 3).
 4. **Choose the agency.**
    * If `federal_road_suspected` is true and the category is a road category and a federal roads agency exists in the registry, use that agency.
    * Otherwise use the AI's `agency_id` when it passed the checks.
    * If the AI's `agency_id` is null, use the fallback table.
-5. **Route.** Set `Report.agency`, `category`, `severity`, and `response_due_at` (now plus the agency's response deadline, or 1 minute when `DEMO_MODE` is true). Call `change_status(report, "routed", ...)`. Save the `TriageResult` with `source = "ai"`.
+5. **Route.** Set `Report.agency`, `category` and `severity`. Then call `change_status(report, "routed", actor=None, message="Your report was sent to <agency name>.")`. `change_status` sets `response_due_at` itself using `get_response_deadline()` (1 minute when `DEMO_MODE` is true, otherwise the fixed hours in settings), so triage must not set it. Save the `TriageResult` with `source = "ai"`.
 6. **Deliver.**
    * Agency with a verified portal (`status = "verified"`): create an agency `Notification` and send the formal complaint email to the official email.
-   * Any other agency: create a `SecureCaseLink` for this report only, and email the formal complaint with the link to `Agency.official_email`. Write an `ActionLog` row.
-   * Always: notify the citizen that the report was sent to the agency, naming the agency.
+   * Any other agency with an `official_email`: create a `SecureCaseLink` for this report only, and email the formal complaint with the link to `Agency.official_email`. Write an `ActionLog` row.
+   * Any other agency where `official_email` is null: create no link and send no email. Write an `ActionLog` row (`no_agency_email`) so the administrator sees the report in the "needs a human" list.
+   * The citizen is told through the `message` passed to `change_status` in rule 5. Triage creates no citizen notification of its own.
 
 The AI never changes who the agency's head account is, never approves anything, and never contacts anyone by itself. It only produces the answer in section 4, and the code in this file decides what to do.
 

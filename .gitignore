@@ -1,7 +1,7 @@
 .sorosoke/
 node_modules/
 .env
-media/
+gitmedia/
 staticfiles/
 __pycache__/
 *.py[cod]
