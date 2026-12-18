@@ -7,6 +7,7 @@ from django.urls import path
 from reports import views
 
 urlpatterns = [
+    path('sw.js', views.service_worker, name='service_worker'),
     # Landing page.
     path('', views.landing, name='landing'),
     # Citizen reporting flow.

@@ -1,13 +1,13 @@
 /* BASE STYLES: font, page reset, top bar, shell layout and bottom navigation. */
 
 /* Self-hosted Figtree variable font. Swap shows fallback text until it loads. */
-@font-face {
+/* @font-face {
   font-family: "Figtree";
   src: url("../fonts/figtree-latin.woff2") format("woff2");
   font-style: normal;
   font-weight: 300 900;
   font-display: swap;
-}
+} */
 
 /* Include padding and borders in every element's width so nothing overflows. */
 *,

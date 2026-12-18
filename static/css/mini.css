@@ -97,7 +97,7 @@ a { color:var(--green); }
   stroke-width:1.75;
 }
 
-.content { min-height:calc(100svh - 56px); }
+.content { min-height:calc(100svh - 56px); height: 10px;}
 
 .landing-shell .content { padding:0; }
 
@@ -145,7 +145,7 @@ a { color:var(--green); }
   justify-content:center;
   gap:14px;
   min-height:52px;
-  padding:12px 20px;
+  padding:12px 10px;
   border:1px solid var(--green);
   border-radius:2px 12px 2px 12px;
   color:var(--green);
@@ -154,7 +154,7 @@ a { color:var(--green); }
 }
 
 .landing-button--primary {
-  min-width:190px;
+  /* min-width:190px; */
   background:var(--green);
   color:var(--surface);
 }
@@ -162,7 +162,7 @@ a { color:var(--green); }
 .landing-button--quiet {
   color:var(--ink);
   border-color:var(--line);
-  background:var(--surface);
+  background:var(--paper);
 }
 
 .problem-grid {

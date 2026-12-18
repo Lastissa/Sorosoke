@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.contrib.staticfiles.finders import find
+from django.http import FileResponse
 
 from agencies.models import LocalGovernmentArea
 from reports.models import Category, Report, ReportMedia, SecureCaseLink
@@ -20,6 +22,17 @@ from reports.triage import start_triage
 
 # How many fixed problems the landing page shows.
 LANDING_FIXED_LIMIT = 3
+
+
+def service_worker(request):
+    """Serve the root-scoped service worker with its required response type."""
+    path = find('sw.js')
+    if not path:
+        return HttpResponse(status=404)
+    response = FileResponse(open(path, 'rb'), content_type='application/javascript')
+    response['Service-Worker-Allowed'] = '/'
+    response['Cache-Control'] = 'no-cache'
+    return response
 
 
 def get_recent_fixed_reports(limit=LANDING_FIXED_LIMIT):
@@ -54,10 +67,33 @@ def get_recent_fixed_reports(limit=LANDING_FIXED_LIMIT):
 
 def landing(request):
     """Show the landing page. Everyone can open it, signed in or not."""
+    community_feed = (
+        Report.objects.filter(merged_into__isnull=True)
+        .select_related('category', 'area')
+        .prefetch_related('media')
+        .order_by('-created_at')[:9]
+    )
+    feed = []
+    for community_report in community_feed:
+        photo = next(
+            (media for media in community_report.media.all() if media.kind == 'report'),
+            None,
+        )
+        feed.append({
+            'client_id': community_report.client_id,
+            'category': community_report.category.name if community_report.category else 'Community problem',
+            'landmark': community_report.landmark,
+            'area': community_report.area.name if community_report.area else '',
+            'status': community_report.status,
+            'status_label': community_report.get_status_display(),
+            'created_at': community_report.created_at,
+            'photo_url': photo.image.url if photo else '',
+        })
     return render(request, 'public/landing.html', {
         'page_title': 'SOROSOKE: report a problem in Kwara State',
         'active_nav': 'home',
         'recent_fixed': get_recent_fixed_reports(),
+        'community_feed': feed,
     })
 
 

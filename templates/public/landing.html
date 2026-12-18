@@ -11,11 +11,12 @@
 {% block content %}
 <section class="landing-hero" aria-labelledby="hero-title">
   <div class="landing-hero__copy">
-    <p class="landing-kicker">Sorosoke · Yoruba for “speak up”</p>
-    <h1 id="hero-title">Sorosoke brings your community concerns into the open.</h1>
-    <p class="landing-lede">Record what is happening, so the responsible agency has clear information and can act.</p>
+    {% comment %} <p class="landing-kicker">Sorosoke · Yoruba for “speak up”</p> {% endcomment %}
+    <h1 id="hero-title">Brings your community concerns into the open.</h1>
+    <p class="landing-lede">Sorosoke help you ecord what is happening, so the responsible agency has clear information and can act.</p>
     <div class="landing-actions">
-      <a class="landing-button landing-button--primary" href="/report/">Report a problem <span aria-hidden="true">→</span></a>
+      <a class="landing-button landing-button--primary" href="/report/">Report A Problem <span aria-hidden="true">→</span></a>
+      {% comment %} <a class="" href="/report/">Report A Problem <span aria-hidden="true">→</span></a> {% endcomment %}
       <a class="landing-button landing-button--quiet" href="/public/">See public reports</a>
     </div>
   </div>
@@ -37,11 +38,49 @@
 
   <div class="landing-flow" aria-label="What happens after a report">
     <ol>
-      <li><span>01 — Report</span><small>Describe the problem, add a photo and share its location.</small></li>
-      <li><span>02 — Connect</span><small>Your report is directed to the responsible agency.</small></li>
-      <li><span>03 — Track</span><small>Follow updates and monitor progress until the issue is resolved.</small></li>
+      <li><span>01 . Report</span><small>Describe the problem, add a photo and share its location.</small></li>
+      <li><span>02 . Connect</span><small>Your report is directed to the responsible agency.</small></li>
+      <li><span>03 . Track</span><small>Follow updates and monitor progress until the issue is resolved.</small></li>
     </ol>
   </div>
+</section>
+
+<section class="community-feed" aria-labelledby="community-feed-title">
+  <div class="community-feed__heading">
+    <div>
+      <p>Recent from communities</p>
+      <h2 id="community-feed-title">See what citizens are reporting.</h2>
+    </div>
+    <a href="/public/">Open the public dashboard <span aria-hidden="true">→</span></a>
+  </div>
+  {% if community_feed %}
+  <div class="community-feed__rail" role="feed" aria-busy="false">
+    {% for item in community_feed %}
+    <article class="community-card">
+      <a href="/report/{{ item.client_id }}/">
+        <div class="community-card__media">
+          {% if item.photo_url %}
+          <img src="{{ item.photo_url }}" alt="{{ item.category }} reported in {{ item.area|default:'Kwara State' }}" loading="lazy">
+          {% else %}
+          <div class="community-card__placeholder" aria-hidden="true">SOROSOKE</div>
+          {% endif %}
+          <span class="community-card__status">{{ item.status_label }}</span>
+        </div>
+        <div class="community-card__body">
+          <p>{{ item.category }}</p>
+          <h3>{{ item.landmark|default:'Location not added' }}</h3>
+          {% if item.area %}<small>{{ item.area }}</small>{% endif %}
+          <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|timesince }} ago</time>
+        </div>
+      </a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="community-feed__empty">
+    <p>Community reports will appear here as they arrive.</p>
+  </div>
+  {% endif %}
 </section>
 
 {% if nav_categories %}
@@ -64,10 +103,11 @@
 
 <section class="landing-network" aria-labelledby="network-title">
   <div>
-    <p>No network is not a reason not to perform your duty</p>
-    <h2 id="network-title">Write it down now. Send it when the network returns.</h2>
+    <p>No network is not a reason not to speak up</p>
+    <h2 id="network-title">Keep reporting when the connection drops.</h2>
+    <small>The report form saves a draft on this device and sends it when the connection returns.</small>
   </div>
-  <a class="landing-button landing-button--secondary" href="/report/">Start a report</a>
+  <a class="landing-button landing-button--secondary" href="/report/">Try offline reporting</a>
 </section>
 
 {% if recent_fixed %}
