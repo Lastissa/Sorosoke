@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block shell_class %}app-shell account-shell{% endblock %}
+{% block content %}
+<section class="auth-panel" aria-labelledby="claim-title">
+  <p class="auth-panel__heading">Agency claim</p>
+  <h1 id="claim-title">Claim your agency page</h1>
+  {% if sent %}<p class="auth-panel__intro">We sent a claim link to the official email of this agency.</p>{% else %}
+  <form method="post" class="auth-form">{% csrf_token %}
+    <div class="field"><label for="agency">Agency</label><select id="agency" name="agency">{% for agency in agencies %}<option value="{{ agency.pk }}">{{ agency.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="email">Official email</label><input id="email" name="email" type="email" required></div>
+    <div class="field"><label for="note">Note</label><textarea id="note" name="note"></textarea></div>
+    <button class="auth-submit" type="submit"><span class="auth-submit__label">Request claim link</span></button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
+{% block navigation %}{% endblock %}

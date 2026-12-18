@@ -13,4 +13,7 @@ urlpatterns = [
     path('report/', views.report_create, name='report_create'),
     path('my-reports/', views.my_reports, name='my_reports'),
     path('report/<uuid:client_id>/', views.report_detail, name='report_detail'),
+    # Public and secure agency routes.
+    path('public/', views.public_dashboard, name='public_dashboard'),
+    path('secure/<str:token>/', views.secure_case, name='secure_case'),
 ]

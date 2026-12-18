@@ -4,12 +4,17 @@ Pages for citizens and the public. Each view only gathers data and picks a templ
 Business rules live in reports/services.py.
 """
 import uuid
+import hashlib
 from decimal import Decimal, InvalidOperation
+from django.db.models import Avg, Count, Q
+from django.utils import timezone
 
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 
 from agencies.models import LocalGovernmentArea
-from reports.models import Category, Report, ReportMedia
+from reports.models import Category, Report, ReportMedia, SecureCaseLink
 
 # How many fixed problems the landing page shows.
 LANDING_FIXED_LIMIT = 3
@@ -98,7 +103,18 @@ def report_create(request):
             photo = request.FILES.get('photo')
             if photo:
                 ReportMedia.objects.create(report=report, image=photo, kind='report', uploaded_by=request.user)
+            if request.headers.get('HX-Request') == 'true':
+                response = HttpResponse('')
+                response['HX-Redirect'] = f'/report/{report.client_id}/'
+                response['HX-Trigger'] = '{"sorosoke-toast":{"type":"success","message":"Report sent."}}'
+                return response
             return redirect('report_detail', client_id=report.client_id)
+
+    if error and request.headers.get('HX-Request') == 'true':
+        return HttpResponse(
+            render_to_string('partials/report_error.html', {'error': error}),
+            status=422,
+        )
 
     return render(request, 'citizen/report_create.html', {
         'page_title': 'Report a problem',
@@ -115,14 +131,24 @@ def my_reports(request):
     """List reports belonging to the signed-in citizen."""
     if not request.user.is_authenticated:
         return redirect('/accounts/sign-in/?next=/my-reports/')
-    reports = Report.objects.filter(reporter=request.user).order_by('-created_at')
-    return render(request, 'citizen/my_reports.html', {
+    reports = Report.objects.filter(reporter=request.user).select_related('category').prefetch_related('media').order_by('-created_at')
+    filter_name = request.GET.get('filter', 'all')
+    if filter_name == 'open':
+        reports = reports.exclude(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED])
+    elif filter_name == 'fixed':
+        reports = reports.filter(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED])
+
+    context = {
         'page_title': 'My reports',
         'active_nav': 'my_reports',
         'reports': reports,
+        'filter_name': filter_name,
         'show_back': True,
         'back_url': '/',
-    })
+    }
+    if request.headers.get('HX-Request') == 'true':
+        return render(request, 'partials/my_reports_list.html', context)
+    return render(request, 'citizen/my_reports.html', context)
 
 
 def report_detail(request, client_id):
@@ -136,3 +162,58 @@ def report_detail(request, client_id):
         'show_back': True,
         'back_url': '/my-reports/',
     })
+
+
+def public_dashboard(request):
+    """Show public report totals and real agency performance."""
+    reports = Report.objects.filter(merged_into__isnull=True)
+    category_id = request.GET.get('category')
+    area_id = request.GET.get('area')
+    if category_id:
+        reports = reports.filter(category_id=category_id)
+    if area_id:
+        reports = reports.filter(area_id=area_id)
+
+    resolved = reports.filter(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED])
+    agencies = reports.values('agency__name').annotate(
+        open_cases=Count(
+            'pk',
+            filter=~Q(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED, Report.Status.REJECTED]),
+        ),
+        resolved_cases=Count(
+            'pk',
+            filter=Q(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED]),
+        ),
+    ).exclude(agency__isnull=True).order_by('-open_cases')
+
+    closed = resolved.exclude(closed_at__isnull=True)
+    average_days = None
+    if closed.exists():
+        total_seconds = sum((r.closed_at - r.created_at).total_seconds() for r in closed[:500])
+        average_days = round(total_seconds / max(closed[:500].count(), 1) / 86400, 1)
+
+    return render(request, 'public/dashboard.html', {
+        'page_title': 'Public report dashboard',
+        'active_nav': 'public',
+        'total_reports': reports.count(),
+        'open_reports': reports.exclude(status__in=[Report.Status.RESOLVED, Report.Status.CLOSED]).count(),
+        'resolved_reports': resolved.count(),
+        'average_days': average_days,
+        'agencies': agencies,
+        'latest_reports': reports.select_related('category', 'area').order_by('-created_at')[:12],
+        'categories': Category.objects.all().order_by('name'),
+        'areas': LocalGovernmentArea.objects.all().order_by('name'),
+    })
+
+
+def secure_case(request, token):
+    """Open only the report linked to a secure token hash."""
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    link = get_object_or_404(SecureCaseLink, token_hash=token_hash)
+    if link.expires_at <= timezone.now():
+        return render(request, 'secure/expired.html', {'link': link}, status=410)
+    if link.agency.status == 'suspended':
+        return render(request, 'secure/expired.html', {'link': link}, status=403)
+    if link.report.agency_id != link.agency_id:
+        return render(request, 'secure/expired.html', {'link': link}, status=404)
+    return render(request, 'secure/case.html', {'report': link.report, 'link': link})

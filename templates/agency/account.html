@@ -1,0 +1,6 @@
+{% extends "agency/base_portal.html" %}
+{% block content %}
+<section class="agency-page"><header class="agency-heading"><div><p>{{ agency.name }}</p><h1>Account</h1></div></header>
+<div class="agency-account-card"><p><strong>{{ staff.user.full_name }}</strong><br>{{ staff.user.email }}</p><p>Role: {{ staff.get_role_display }}</p></div>
+</section>
+{% endblock %}

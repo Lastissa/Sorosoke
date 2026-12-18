@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}wide-shell public-shell{% endblock %}
+{% block og_type %}website{% endblock %}
+
+{% block content %}
+<section class="public-dashboard" aria-labelledby="dashboard-title">
+  <header class="public-heading">
+    <div><p>Public accountability</p><h1 id="dashboard-title">Report dashboard</h1></div>
+  </header>
+  <form class="public-filters" method="get">
+    <label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.pk }}" {% if request.GET.category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+    <label>Local government area<select name="area"><option value="">All areas</option>{% for area in areas %}<option value="{{ area.pk }}" {% if request.GET.area == area.pk|stringformat:'s' %}selected{% endif %}>{{ area.name }}</option>{% endfor %}</select></label>
+    <button type="submit">Apply filters</button>
+  </form>
+  <div class="public-metrics">
+    <div><strong>{{ total_reports }}</strong><span>Total reports</span></div>
+    <div><strong>{{ open_reports }}</strong><span>Open</span></div>
+    <div><strong>{{ resolved_reports }}</strong><span>Resolved</span></div>
+    {% if average_days %}<div><strong>{{ average_days }}</strong><span>Average days to close</span></div>{% endif %}
+  </div>
+  {% if agencies %}
+  <section class="public-agencies" aria-labelledby="agency-performance">
+    <h2 id="agency-performance">Agency activity</h2>
+    <div>
+      {% for agency in agencies %}
+      <p><strong>{{ agency.agency__name|default:'Unassigned' }}</strong><span>{{ agency.open_cases }} open · {{ agency.resolved_cases }} resolved</span></p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  <section class="public-latest" aria-labelledby="latest-title">
+    <h2 id="latest-title">Latest reports</h2>
+    {% if latest_reports %}
+    <div class="reports-grid">
+      {% for report in latest_reports %}
+      <a class="public-report-card" href="{% url 'report_detail' report.client_id %}">
+        <p>{{ report.category.name|default:'Problem' }}</p><h3>{{ report.landmark|default:'Location not added' }}</h3>
+        <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="reports-empty"><h2>No reports match these filters.</h2></div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

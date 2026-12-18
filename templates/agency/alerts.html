@@ -1,0 +1,8 @@
+{% extends "agency/base_portal.html" %}
+{% block content %}
+<section class="agency-page"><header class="agency-heading"><div><p>{{ agency.name }}</p><h1>Alerts</h1></div></header>
+{% if items %}
+<div class="agency-alert-list">{% for item in items %}<p>{{ item.message }} <time>{{ item.created_at|timesince }} ago</time></p>{% endfor %}</div>
+{% else %}<div class="reports-empty"><h2>No alerts.</h2></div>{% endif %}
+</section>
+{% endblock %}

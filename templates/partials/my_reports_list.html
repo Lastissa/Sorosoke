@@ -1,0 +1,41 @@
+{% load static %}
+
+{% if reports %}
+<div class="reports-grid">
+  {% for report in reports %}
+  <article class="report-summary">
+    <a href="{% url 'report_detail' report.client_id %}" aria-label="Open {{ report.category.name|default:'community problem' }} report">
+      <div class="report-summary__media">
+        {% with photo=report.media.all|first %}
+        {% if photo %}
+        <img src="{{ photo.image.url }}" alt="Photo attached to {{ report.category.name|default:'report' }}" loading="lazy">
+        {% else %}
+        <div class="report-summary__placeholder">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-camera"></use></svg>
+          <span>No photo</span>
+        </div>
+        {% endif %}
+        {% endwith %}
+        <span class="report-summary__status status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+      </div>
+      <div class="report-summary__body">
+        <div class="report-summary__top">
+          <p>{{ report.category.name|default:'Problem' }}</p>
+          <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|timesince }} ago</time>
+        </div>
+        <h2>{{ report.landmark|default:'Location not added' }}</h2>
+        <span class="report-summary__open">Open report <b aria-hidden="true">→</b></span>
+      </div>
+    </a>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="reports-empty">
+  <div>
+    <p>Nothing here</p>
+    <h2>{% if filter_name == 'fixed' %}No fixed reports yet.{% elif filter_name == 'open' %}There are no open reports.{% else %}You have not reported anything yet.{% endif %}</h2>
+  </div>
+  <a class="reports-new" href="{% url 'report_create' %}">Report a problem</a>
+</div>
+{% endif %}

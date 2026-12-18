@@ -12,6 +12,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # Account pages needed before a citizen can use the report flow.
     path('accounts/', include('accounts.urls')),
+    path('agency/', include('agencies.urls')),
     # Landing page and citizen pages.
     path('', include('reports.urls')),
 ]

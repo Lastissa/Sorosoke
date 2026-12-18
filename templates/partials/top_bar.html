@@ -14,7 +14,7 @@
     <a href="/my-reports/"{% if active_nav == 'my_reports' %} aria-current="page"{% endif %}>My reports</a>
     <a href="/public/"{% if active_nav == 'public' %} aria-current="page"{% endif %}>Public</a>
   </nav>
-  <a class="top-bar__account" href="/accounts/sign-in/" aria-label="Account">
+  <a class="top-bar__account" href="{% if request.user.is_authenticated %}/my-reports/{% else %}/accounts/sign-in/{% endif %}" aria-label="{% if request.user.is_authenticated %}My reports{% else %}Account{% endif %}">
     <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-user"></use></svg>
   </a>
 </div>

@@ -1,0 +1,6 @@
+{% extends "agency/base_portal.html" %}
+{% block content %}
+<section class="agency-page"><header class="agency-heading"><div><p>{{ agency.name }}</p><h1>Scorecard</h1></div></header>
+<div class="public-metrics"><div><strong>{{ totals.open_cases|default:0 }}</strong><span>Open cases</span></div><div><strong>{{ totals.resolved_cases|default:0 }}</strong><span>Resolved</span></div></div>
+</section>
+{% endblock %}

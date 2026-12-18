@@ -1,84 +1,176 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block shell_class %}app-shell citizen-shell{% endblock %}
+{% block shell_class %}wide-shell report-shell{% endblock %}
+
+{% block top_bar %}{% include "partials/top_bar.html" %}{% endblock %}
 
 {% block content %}
-<section class="report-create" aria-labelledby="report-title">
-  <header class="page-heading">
-    <p>Community report</p>
-    <h1 id="report-title">Report a problem</h1>
-  </header>
+<div class="report-workspace" x-data="reportPage()" aria-labelledby="report-title">
+  <section class="report-intro">
+    <a class="report-back" href="/" aria-label="Back to home">← <span>Home</span></a>
+    <div>
+      <p class="report-eyebrow">Community report</p>
+      <h1 id="report-title">Tell us what needs attention.</h1>
+      <p class="report-intro__text">A clear photo and location help the right office understand and act on the problem.</p>
+    </div>
+    <ol class="report-steps" aria-label="Report progress">
+      <li class="is-current"><span>01</span> Details</li>
+      <li><span>02</span> Review</li>
+      <li><span>03</span> Sent</li>
+    </ol>
+  </section>
 
-  {% if error %}<p class="field__error" role="alert">{{ error }}</p>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="report-form">
+  <form class="report-form" method="post" enctype="multipart/form-data"
+        hx-post="{% url 'report_create' %}" hx-encoding="multipart/form-data"
+        hx-target="#report-feedback" hx-swap="innerHTML"
+        hx-on::before-swap="if (event.detail.xhr.status === 422) event.detail.shouldSwap = true">
     {% csrf_token %}
 
-    <div class="report-photo">
-      <label for="photo">Photo</label>
-      <input id="photo" name="photo" type="file" accept="image/*" capture="environment">
-      <div class="report-photo__preview" id="photo-preview" hidden>
-        <img id="photo-preview-image" alt="Preview of the selected report photo">
+    <section class="report-panel report-panel--photo" aria-labelledby="photo-title">
+      <div class="report-panel__heading">
+        <span>1</span>
+        <div>
+          <h2 id="photo-title">Add a photo</h2>
+          <p>One clear image is enough.</p>
+        </div>
       </div>
+
+      <label class="photo-drop" for="photo" :class="{'has-photo': preview}">
+        <input id="photo" name="photo" type="file" accept="image/*" capture="environment" @change="previewPhoto">
+        <span class="photo-drop__empty" x-show="!preview">
+          <span class="photo-drop__icon" aria-hidden="true">＋</span>
+          <strong>Take or choose a photo</strong>
+          <small>Camera or photo library</small>
+        </span>
+        <img class="photo-drop__preview" x-show="preview" :src="preview" alt="Preview of the selected report photo">
+        <span class="photo-drop__change" x-show="preview">Change photo</span>
+      </label>
+    </section>
+
+    <section class="report-panel" aria-labelledby="location-title">
+      <div class="report-panel__heading">
+        <span>2</span>
+        <div>
+          <h2 id="location-title">Where is it?</h2>
+          <p>Add the place as precisely as you can.</p>
+        </div>
+      </div>
+
+      <button class="location-capture" type="button" @click="useLocation" :disabled="locating">
+        <span class="location-capture__icon" aria-hidden="true">⌖</span>
+        <span>
+          <strong x-text="locationText">Use my location</strong>
+          <small x-text="locationHint">Coordinates are captured with your permission</small>
+        </span>
+        <b aria-hidden="true">→</b>
+      </button>
+      <input type="hidden" name="latitude" id="latitude" x-model="latitude">
+      <input type="hidden" name="longitude" id="longitude" x-model="longitude">
+
+      <div class="report-fields report-fields--two">
+        <div class="field">
+          <label for="area">Local government area</label>
+          <select id="area" name="area">
+            <option value="">Choose an area</option>
+            {% for area in areas %}<option value="{{ area.pk }}">{{ area.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="landmark">Street or landmark</label>
+          <input id="landmark" name="landmark" autocomplete="street-address" placeholder="e.g. Taiwo Road">
+        </div>
+      </div>
+    </section>
+
+    <section class="report-panel" aria-labelledby="details-title">
+      <div class="report-panel__heading">
+        <span>3</span>
+        <div>
+          <h2 id="details-title">Describe it</h2>
+          <p>A short, factual description helps.</p>
+        </div>
+      </div>
+
+      <div class="category-picker">
+        <span class="category-picker__label">What needs attention?</span>
+        <div class="category-picker__options">
+          {% for category in categories %}
+          <label>
+            <input type="radio" name="category" value="{{ category.pk }}"
+                   {% if request.GET.category == category.slug %}checked{% endif %}>
+            <span>{{ category.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Details <span>(optional)</span></label>
+        <textarea id="description" name="description" rows="5" maxlength="1200"
+                  x-model="description" placeholder="What is happening? When did you notice it?"></textarea>
+        <small class="character-count"><span x-text="description.length">0</span>/1200</small>
+      </div>
+    </section>
+
+    <div id="report-feedback" aria-live="polite">
+      {% if error %}{% include "partials/report_error.html" %}{% endif %}
     </div>
 
-    <div class="field">
-      <label for="category">What needs attention?</label>
-      <select id="category" name="category" required>
-        <option value="">Choose a category</option>
-        {% for category in categories %}
-        <option value="{{ category.pk }}" {% if request.GET.category == category.slug %}selected{% endif %}>{{ category.name }}</option>
-        {% endfor %}
-      </select>
+    <div class="report-submit">
+      <p><strong>Before sending</strong><br>Check that the photo and location belong to this problem.</p>
+      <button class="report-send" type="submit">
+        <span class="report-send__label">Send report <b aria-hidden="true">→</b></span>
+        <span class="report-send__loading">Sending <i aria-hidden="true"></i></span>
+      </button>
     </div>
-
-    <div class="field">
-      <label for="area">Local government area</label>
-      <select id="area" name="area">
-        <option value="">Choose an area</option>
-        {% for area in areas %}
-        <option value="{{ area.pk }}">{{ area.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="landmark">Nearby street or landmark</label>
-      <input id="landmark" name="landmark" autocomplete="street-address">
-    </div>
-
-    <input type="hidden" name="latitude" id="latitude">
-    <input type="hidden" name="longitude" id="longitude">
-    <button class="location-button" type="button" id="use-location">Use my location</button>
-
-    <div class="field">
-      <label for="description">Details <span>(optional)</span></label>
-      <textarea id="description" name="description" rows="5" placeholder="English, Yoruba, Pidgin or Hausa"></textarea>
-    </div>
-
-    <button class="landing-button landing-button--primary button--full" type="submit">Send report</button>
   </form>
-</section>
+</div>
 {% endblock %}
+
+{% block navigation %}{% include "partials/citizen_nav.html" %}{% endblock %}
 
 {% block extra_body %}
 <script>
-  // Preview a selected image locally, before it is sent to the server.
-  document.getElementById('photo')?.addEventListener('change', function (event) {
-    var file = event.target.files && event.target.files[0];
-    if (!file) return;
-    var preview = document.getElementById('photo-preview');
-    var image = document.getElementById('photo-preview-image');
-    image.src = URL.createObjectURL(file);
-    preview.hidden = false;
-  });
-
-  // The browser supplies location without a network, and only as a result of citizen consent.
-  document.getElementById('use-location')?.addEventListener('click', function () {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(function (position) {
-      document.getElementById('latitude').value = position.coords.latitude;
-      document.getElementById('longitude').value = position.coords.longitude;
+  // Report-page state stays in Alpine; HTMX owns the server submission.
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('reportPage', function () {
+      return {
+        preview: '',
+        description: '',
+        latitude: '',
+        longitude: '',
+        locating: false,
+        locationText: 'Use my location',
+        locationHint: 'Coordinates are captured with your permission',
+        previewPhoto: function (event) {
+          var file = event.target.files && event.target.files[0];
+          if (!file) return;
+          if (this.preview) URL.revokeObjectURL(this.preview);
+          this.preview = URL.createObjectURL(file);
+        },
+        useLocation: function () {
+          var self = this;
+          if (!navigator.geolocation) {
+            self.locationText = 'Location unavailable';
+            self.locationHint = 'Add a landmark instead';
+            return;
+          }
+          self.locating = true;
+          self.locationText = 'Getting location';
+          navigator.geolocation.getCurrentPosition(function (position) {
+            self.latitude = position.coords.latitude.toFixed(6);
+            self.longitude = position.coords.longitude.toFixed(6);
+            self.locationText = 'Location captured';
+            self.locationHint = self.latitude + ', ' + self.longitude;
+            self.locating = false;
+          }, function () {
+            self.locationText = 'Location permission needed';
+            self.locationHint = 'Try again or add a landmark';
+            self.locating = false;
+          }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+        }
+      };
     });
   });
 </script>

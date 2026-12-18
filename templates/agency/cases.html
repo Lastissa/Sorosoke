@@ -1,0 +1,17 @@
+{% extends "agency/base_portal.html" %}
+{% block content %}
+<section class="agency-page" aria-labelledby="cases-title">
+  <header class="agency-heading"><div><p>{{ agency.name }}</p><h1 id="cases-title">Cases</h1></div></header>
+  {% if reports %}
+  <div class="agency-case-list">
+    {% for report in reports %}
+    <a href="{% url 'agency_case_detail' report.client_id %}">
+      <div><p>{{ report.category.name|default:'Problem' }}</p><time>{{ report.created_at|timesince }} ago</time></div>
+      <h2>{{ report.landmark|default:'Location not added' }}</h2>
+      <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="reports-empty"><h2>No cases assigned yet.</h2></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "agency/base_portal.html" %}
+{% block content %}
+<section class="agency-page">
+  {% if report %}
+  <header class="agency-heading"><div><p>Case {{ report.client_id|truncatechars:13 }}</p><h1>{{ report.category.name|default:'Community problem' }}</h1></div></header>
+  <p>{{ report.description|default:'No description added.' }}</p>
+  {% if report.landmark %}<p><strong>Location:</strong> {{ report.landmark }}</p>{% endif %}
+  <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+  <form class="agency-update">
+    <div class="field"><label for="update-status">Update status</label><select id="update-status"><option>Accept</option><option>In progress</option><option>Resolved</option><option>Reject</option></select></div>
+    <div class="field"><label for="update-note">Note</label><textarea id="update-note"></textarea></div>
+    <button class="landing-button landing-button--primary" type="submit">Save update</button>
+  </form>
+  {% else %}
+  <div class="reports-empty"><h1>Case not found</h1></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block shell_class %}app-shell secure-shell{% endblock %}
+{% block content %}
+<section class="secure-case">
+  <div class="secure-banner">This case was opened from an email link. <a href="{% url 'agency_claim' %}">Claim your agency page</a></div>
+  <header class="page-heading"><p>Secure case</p><h1>{{ report.category.name|default:'Community problem' }}</h1></header>
+  <p>{{ report.description|default:'No description added.' }}</p>
+  {% if report.landmark %}<p><strong>Location:</strong> {{ report.landmark }}</p>{% endif %}
+  <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
+  <form class="secure-update" method="post">
+    {% csrf_token %}
+    <div class="field"><label for="status">Update</label><select id="status" name="status"><option>In progress</option><option>Resolved</option><option>Reject</option></select></div>
+    <div class="field"><label for="note">Note</label><textarea id="note" name="note"></textarea></div>
+    <button class="landing-button landing-button--primary" type="submit">Save update</button>
+  </form>
+</section>
+{% endblock %}
+{% block navigation %}{% endblock %}

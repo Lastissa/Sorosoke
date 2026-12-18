@@ -1,42 +1,116 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block shell_class %}app-shell citizen-shell{% endblock %}
+{% block shell_class %}wide-shell detail-shell{% endblock %}
 
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ report.category.name|default:'Community problem' }} - SOROSOKE{% endblock %}
+{% block og_description %}{{ report.description|default:'A community report submitted through SOROSOKE.'|truncatechars:160 }}{% endblock %}
+{% with photo=report.media.all|first %}
+{% block og_image %}{% if photo %}{{ SITE_URL }}{{ photo.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% endwith %}
 
 {% block content %}
-<article class="report-detail" aria-labelledby="detail-title">
-  {% with photo=report.media.all|first %}
-  {% if photo %}
-  <img class="report-detail__photo" src="{{ photo.image.url }}" alt="Citizen report photo">
-  {% endif %}
-  {% endwith %}
-  <header class="page-heading report-detail__heading">
-    <p>Report {{ report.client_id|truncatechars:13 }}</p>
+<article class="detail-workspace" aria-labelledby="detail-title">
+  <aside class="detail-context">
+    <a class="detail-back" href="/my-reports/">← My reports</a>
+    <p class="detail-eyebrow">Community report</p>
     <h1 id="detail-title">{{ report.category.name|default:'Community problem' }}</h1>
-    <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
-  </header>
-  {% if report.landmark %}<p class="report-detail__location">{{ report.landmark }}</p>{% endif %}
-  {% if report.description %}<p class="report-detail__description">{{ report.description|linebreaksbr }}</p>{% endif %}
+    <p class="detail-reference">Reference {{ report.client_id|truncatechars:18 }}</p>
+    <div class="detail-status status-label status-label--{{ report.status }}">{{ report.get_status_display }}</div>
 
-  <section aria-labelledby="timeline-title">
-    <h2 id="timeline-title">Status timeline</h2>
-    <ol class="timeline">
-      {% for update in report.updates.all %}
-      <li>
-        <span class="status-label status-label--{{ update.status }}">{{ update.get_status_display }}</span>
-        <time datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:'j M Y, H:i' }}</time>
-        {% if update.note %}<p>{{ update.note }}</p>{% endif %}
-      </li>
-      {% empty %}
-      <li>
-        <span class="status-label status-label--received">Received</span>
-        <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:'j M Y, H:i' }}</time>
-      </li>
-      {% endfor %}
-    </ol>
-  </section>
+    <dl class="detail-facts">
+      <div>
+        <dt>Reported</dt>
+        <dd>{{ report.created_at|date:'j M Y, H:i' }}</dd>
+      </div>
+      {% if report.landmark %}
+      <div>
+        <dt>Location</dt>
+        <dd>{{ report.landmark }}</dd>
+      </div>
+      {% endif %}
+      {% if report.area %}
+      <div>
+        <dt>Area</dt>
+        <dd>{{ report.area.name }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+  </aside>
+
+  <div class="detail-main">
+    {% with photo=report.media.all|first %}
+    {% if photo %}
+    <button class="detail-photo" type="button" x-data="{open:false}"
+            @click="open = true" aria-label="Open report photo">
+      <img src="{{ photo.image.url }}" alt="Citizen report photo">
+      <span>View photo</span>
+      <div class="detail-lightbox" x-show="open" x-transition @click.stop="open=false">
+        <img src="{{ photo.image.url }}" alt="">
+        <button type="button" @click="open=false" aria-label="Close photo">Close</button>
+      </div>
+    </button>
+    {% else %}
+    <div class="detail-photo detail-photo--empty">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-camera"></use></svg>
+      <span>No photo attached</span>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if report.description %}
+    <section class="detail-description" aria-labelledby="description-title">
+      <p>Reported detail</p>
+      <h2 id="description-title">What was reported</h2>
+      <p>{{ report.description|linebreaksbr }}</p>
+    </section>
+    {% endif %}
+
+    {% if report.status == 'resolved' or report.status == 'closed' %}
+    <section class="detail-confirmation" aria-labelledby="confirmation-title">
+      <p>Agency response</p>
+      <h2 id="confirmation-title">The agency says this is fixed.</h2>
+      {% if report.status == 'resolved' %}
+      <div class="detail-confirmation__actions">
+        <button type="button" class="detail-action detail-action--primary" disabled>Yes, it is fixed</button>
+        <button type="button" class="detail-action" disabled>No, it is still there</button>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="detail-timeline" aria-labelledby="timeline-title">
+      <div class="detail-timeline__heading">
+        <div>
+          <p>Case history</p>
+          <h2 id="timeline-title">Status timeline</h2>
+        </div>
+      </div>
+      <ol>
+        {% for update in report.updates.all %}
+        <li>
+          <div class="detail-timeline__mark"></div>
+          <div>
+            <span class="status-label status-label--{{ update.status }}">{{ update.get_status_display }}</span>
+            <time datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:'j M Y · H:i' }}</time>
+            {% if update.note %}<p>{{ update.note }}</p>{% endif %}
+          </div>
+        </li>
+        {% empty %}
+        <li>
+          <div class="detail-timeline__mark"></div>
+          <div>
+            <span class="status-label status-label--received">Received</span>
+            <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:'j M Y · H:i' }}</time>
+            <p>The report is recorded and waiting for the next step.</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
 </article>
 {% endblock %}
+
+{% block navigation %}{% include "partials/citizen_nav.html" %}{% endblock %}

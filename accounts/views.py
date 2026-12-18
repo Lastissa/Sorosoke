@@ -10,6 +10,8 @@ from accounts.models import User
 
 def sign_in(request):
     """Sign in an existing citizen and return them to the page they requested."""
+    if request.user.is_authenticated:
+        return redirect('/my-reports/')
     error = ''
     if request.method == 'POST':
         user = authenticate(
@@ -39,6 +41,8 @@ def sign_in(request):
 
 def sign_up(request):
     """Create a citizen account. Email confirmation is built later."""
+    if request.user.is_authenticated:
+        return redirect('/my-reports/')
     error = ''
     if request.method == 'POST':
         email = request.POST.get('email', '').strip().lower()

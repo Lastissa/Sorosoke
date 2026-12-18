@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}app-shell agency-shell{% endblock %}
+
+{% block top_bar %}
+<div class="agency-topbar">
+  <a class="agency-topbar__brand" href="{% url 'agency_cases' %}">SOROSOKE <span>Agency</span></a>
+</div>
+{% endblock %}
+
+{% block content %}{% endblock %}
+{% block navigation %}{% include "partials/agency_nav.html" %}{% endblock %}

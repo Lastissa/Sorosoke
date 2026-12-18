@@ -1,31 +1,31 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block shell_class %}app-shell citizen-shell{% endblock %}
+{% block shell_class %}wide-shell reports-shell{% endblock %}
 
 {% block content %}
-<section class="my-reports" aria-labelledby="reports-title">
-  <header class="page-heading">
-    <p>Your reports</p>
-    <h1 id="reports-title">My reports</h1>
+<section class="reports-workspace" aria-labelledby="reports-title">
+  <header class="reports-heading">
+    <div>
+      <p>Citizen workspace</p>
+      <h1 id="reports-title">My reports</h1>
+    </div>
+    <a class="reports-new" href="{% url 'report_create' %}"><span aria-hidden="true">＋</span> Report a problem</a>
   </header>
-  {% if reports %}
-  <div class="report-list">
-    {% for report in reports %}
-    <a class="report-card" href="{% url 'report_detail' report.client_id %}">
-      <div class="report-card__meta">
-        <span>{{ report.category.name|default:'Problem' }}</span>
-        <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|timesince }} ago</time>
-      </div>
-      <strong>{{ report.landmark|default:'Location not added' }}</strong>
-      <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
-    </a>
-    {% endfor %}
+
+  <nav class="reports-filter" aria-label="Filter reports">
+    <a href="?filter=all" hx-get="{% url 'my_reports' %}?filter=all" hx-target="#reports-list" hx-push-url="true"
+       {% if filter_name == 'all' %}aria-current="page"{% endif %}>All</a>
+    <a href="?filter=open" hx-get="{% url 'my_reports' %}?filter=open" hx-target="#reports-list" hx-push-url="true"
+       {% if filter_name == 'open' %}aria-current="page"{% endif %}>Open</a>
+    <a href="?filter=fixed" hx-get="{% url 'my_reports' %}?filter=fixed" hx-target="#reports-list" hx-push-url="true"
+       {% if filter_name == 'fixed' %}aria-current="page"{% endif %}>Fixed</a>
+  </nav>
+
+  <div id="reports-list" aria-live="polite">
+    {% include "partials/my_reports_list.html" %}
   </div>
-  {% else %}
-  <div class="empty-state">
-    <p>You have not reported anything yet.</p>
-    <a class="landing-button landing-button--primary" href="{% url 'report_create' %}">Report a problem</a>
-  </div>
-  {% endif %}
 </section>
 {% endblock %}
+
+{% block navigation %}{% include "partials/citizen_nav.html" %}{% endblock %}
