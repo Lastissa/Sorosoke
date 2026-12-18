@@ -46,7 +46,7 @@ Do not build any of these, even as a small extra:
 
 Ask these in one message at the start. Do not guess the answers.
 
-1. Does a citizen need an account to report, or can they report with only an email address? ANS = <span style="color:yellow">YES, A SIMPLE EMAIL AND PASSWORD(EMAIL NEED ONE TIME VERIFICATION USING OTP) </span>
+1. Does a citizen need an account to report, or can they report with only an email address? ANS = <span style="color:yellow">YES, A SIMPLE EMAIL AND PASSWORD (EMAIL NEEDS ONE TIME VERIFICATION USING A SIGNED LINK SENT TO THE EMAIL. NO OTP CODE) </span>
 
 2. Plain CSS written by hand, or is a CSS framework allowed? = <span style="color:yellow">CSS FRAMEWOTK IS ALLOWED + WRITTEN BY HAND WHERE APPLICABLE</span>
 3. Are there real photos of Kwara roads and drainage that can be used on the landing page? If not, the landing page uses no photo. = <span style="color:yellow">YES THERE ARE, CEHCK THE img/sample_images/</span>

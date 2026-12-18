@@ -1,0 +1,306 @@
+/* BASE STYLES: font, page reset, top bar, shell layout and bottom navigation. */
+
+/* Self-hosted Figtree variable font. Swap shows fallback text until it loads. */
+@font-face {
+  font-family: "Figtree";
+  src: url("../fonts/figtree-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+/* Include padding and borders in every element's width so nothing overflows. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Keep 16px as the base and stop phones from resizing text on rotation. */
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Page background and body text. Horizontal scroll is blocked at any width. */
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Headings and paragraphs: sizes follow the type scale in UI.md section 3.2. */
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* Long words and email addresses wrap instead of pushing the page wider. */
+p,
+li,
+td,
+th {
+  overflow-wrap: anywhere;
+}
+
+/* Media never grows past its container. */
+img,
+svg {
+  max-width: 100%;
+}
+
+/* Links use the primary green. */
+a {
+  color: var(--green);
+}
+
+/* Visible keyboard focus: 2px green outline with a 2px gap. */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Skip link is off-screen until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+
+/* Page shells. app-shell is the narrow citizen column, wide-shell is for landing and public pages. */
+.app-shell,
+.wide-shell {
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell {
+  max-width: 560px;
+}
+
+.wide-shell {
+  max-width: 960px;
+}
+
+/* Sticky top bar, 56px high, with back arrow, wordmark and account icon. */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 56px;
+  flex: 0 0 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-bar__back,
+.top-bar__account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--ink);
+}
+
+.top-bar__wordmark {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.top-bar__spacer {
+  flex: 1;
+}
+
+/* Shared icon style for the SVG sprite: 24px grid, 1.75 stroke. */
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+/* Main area. Bottom padding keeps content clear of the fixed bottom navigation. */
+.content {
+  flex: 1;
+  padding: 16px 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px);
+}
+
+.wide-shell .content {
+  padding: 24px 24px 48px;
+}
+
+/* Banner strip under the top bar. Hidden when empty. Only one banner shows at a time. */
+.banner-slot:empty {
+  display: none;
+}
+
+.banner {
+  padding: 8px 16px;
+  font-size: 14px;
+  background: var(--blue-tint);
+  color: var(--blue);
+  border-bottom: 1px solid var(--line);
+}
+
+.offline-banner[hidden] {
+  display: none;
+}
+
+/* Sticky bar for the main form button, sitting just above the bottom navigation. */
+.action-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+/* Fixed bottom navigation with four items. Respects the phone's bottom safe area. */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+/* In the narrow citizen column the navigation stays inside the column width. */
+.app-shell .bottom-nav {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+}
+
+/* One navigation item: icon above text, at least 48px tap area. */
+.bottom-nav__item {
+  position: relative;
+  min-width: 48px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.bottom-nav__item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 3px;
+  background: transparent;
+}
+
+/* Active item is green with a 3px green line on top. */
+.bottom-nav__item.is-active {
+  color: var(--green);
+}
+
+.bottom-nav__item.is-active::before {
+  background: var(--green);
+}
+
+/* The Report item gets a filled green icon block so it stands out. */
+.bottom-nav__item--highlight .bottom-nav__icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  background: var(--green);
+  color: var(--surface);
+  border-radius: var(--radius);
+}
+
+/* Hide the navigation while the keyboard is open so it never covers the field being typed in. */
+body:has(input:focus, textarea:focus, select:focus) .bottom-nav {
+  display: none;
+}
+
+/* From 768px up, the wide pages turn the bottom navigation into a normal row. */
+@media (min-width: 768px) {
+  .wide-shell .bottom-nav {
+    position: static;
+    grid-template-columns: repeat(4, 1fr);
+    height: var(--nav-height);
+    padding-bottom: 0;
+  }
+}
+
+/* Phone in landscape: shrink the navigation to 48px. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .bottom-nav {
+    height: calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav__item {
+    flex-direction: row;
+  }
+}
+
+/* Turn all motion off for people who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

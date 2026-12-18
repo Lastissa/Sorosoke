@@ -1,0 +1,21 @@
+{# Agency bottom navigation. Set active_nav to cases, alerts, scorecard or account. unread_alerts shows the badge. #}
+{% load static %}
+<nav class="bottom-nav" aria-label="Agency navigation">
+  <a class="bottom-nav__item{% if active_nav == 'cases' %} is-active{% endif %}" href="/agency/cases/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-inbox"></use></svg>
+    <span>Cases</span>
+  </a>
+  <a class="bottom-nav__item{% if active_nav == 'alerts' %} is-active{% endif %}" href="/agency/alerts/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-bell"></use></svg>
+    <span>Alerts</span>
+    {% if unread_alerts %}<span class="badge-count">{{ unread_alerts }}</span>{% endif %}
+  </a>
+  <a class="bottom-nav__item{% if active_nav == 'scorecard' %} is-active{% endif %}" href="/agency/scorecard/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-bar-chart"></use></svg>
+    <span>Scorecard</span>
+  </a>
+  <a class="bottom-nav__item{% if active_nav == 'account' %} is-active{% endif %}" href="/agency/account/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-user"></use></svg>
+    <span>Account</span>
+  </a>
+</nav>

@@ -1,0 +1,22 @@
+{# Citizen bottom navigation. Set active_nav to home, report, my_reports or public to mark the current item. #}
+{% load static %}
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a class="bottom-nav__item{% if active_nav == 'home' %} is-active{% endif %}" href="/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-home"></use></svg>
+    <span>Home</span>
+  </a>
+  <a class="bottom-nav__item bottom-nav__item--highlight{% if active_nav == 'report' %} is-active{% endif %}" href="/report/">
+    <span class="bottom-nav__icon-wrap">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-plus-square"></use></svg>
+    </span>
+    <span>Report</span>
+  </a>
+  <a class="bottom-nav__item{% if active_nav == 'my_reports' %} is-active{% endif %}" href="/my-reports/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-list"></use></svg>
+    <span>My reports</span>
+  </a>
+  <a class="bottom-nav__item{% if active_nav == 'public' %} is-active{% endif %}" href="/public/">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-bar-chart"></use></svg>
+    <span>Public</span>
+  </a>
+</nav>

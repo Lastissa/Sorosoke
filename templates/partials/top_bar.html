@@ -1,0 +1,14 @@
+{# Top bar: optional back arrow (set show_back and back_url), wordmark and account link. #}
+{% load static %}
+<div class="top-bar">
+  {% if show_back %}
+    <a class="top-bar__back" href="{{ back_url|default:'/' }}" aria-label="Go back">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-arrow-left"></use></svg>
+    </a>
+  {% endif %}
+  <a class="top-bar__wordmark" href="/">SOROSOKE</a>
+  <span class="top-bar__spacer"></span>
+  <a class="top-bar__account" href="/accounts/sign-in/" aria-label="Account">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-user"></use></svg>
+  </a>
+</div>

@@ -7,12 +7,16 @@ INSTRUCTION FOR ANY AI TOUCHING THIS PROJECT TO ALWAYS FOLLOW
 
     -   Do not run any makemigration or migrate command
     -   do not eun any git comment or edit git history, you can read from it only
-    -   look for useful resources at https://www.vanguardngr.com/ first then https://honorableupdates.com.ng/ before going to other nigerian website
+    -   look for useful resources at online relating to this kind of project
     -   do not ever assume , ask question first
     -   utilize django template tags efficiently in this project e.g escapejs, linebreaker etc
     -   avoid overbuildingg features beyond realistic scope, creativity is allowed but only essentials
     - try to use as simple alternative as possible and avoid using as CORE COMPLICATED SYSTEM DESIGN PROINCPLES
     - abstraction should be used only when due e.g when more than one entity use that object
+    - ALWAYS COMMENT ALL CODE PROPERLY: every file, function, class, setting and non-obvious line (Python, templates, CSS and JavaScript). Models follow DOCS/DATA.MD section 1.1. Plain English, short sentences, say why and not only what. Never strip comments from existing code unless the owner asks
+    - rate limiting and caching rules are in DOCS/SYSTEM_DESIGN.MD. Use the helpers in SERVICE_INTERNAL/abstract.py and do not write new ones
+    - email confirmation is a signed link only. Never build OTP codes
+    - response deadline: 1 minute when DEBUG is on (DEMO_MODE), 48 hours fixed in settings.py otherwise
 
 ## FRONTEND GUIDE
 AVOID:

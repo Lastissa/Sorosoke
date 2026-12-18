@@ -1,0 +1,82 @@
+{# BASE TEMPLATE: head tags, app shell, banner slot, content block and navigation. Every page extends this file. #}
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  {# SEO: title, description, canonical link and robots rule. Pages override the blocks. #}
+  <title>{% block seo_title %}{{ page_title|default:SITE_NAME }}{% endblock %}</title>
+  <meta name="description" content="{% block seo_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+  <meta name="keywords" content="{% block seo_keywords %}{{ SITE_KEYWORDS }}{% endblock %}">
+  <link rel="canonical" href="{% block seo_canonical %}{{ SITE_URL }}{{ request.path }}{% endblock %}">
+  <meta name="robots" content="{% block seo_robots %}index, follow{% endblock %}">
+
+  {# Social share preview (Open Graph and Twitter card). #}
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:site_name" content="{{ SITE_NAME }}">
+  <meta property="og:title" content="{% block og_title %}{{ page_title|default:SITE_NAME }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+  <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
+  <meta property="og:locale" content="en_NG">
+  <meta property="og:image" content="{% block og_image %}{% endblock %}">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{% block twitter_title %}{{ page_title|default:SITE_NAME }}{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ SITE_DESCRIPTION }}{% endblock %}">
+
+  {# Structured data so search engines know what this site is. escapejs keeps the JSON valid. #}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "{{ SITE_NAME|escapejs }}",
+    "url": "{{ SITE_URL|escapejs }}",
+    "description": "{{ SITE_DESCRIPTION|escapejs }}",
+    "inLanguage": "en",
+    "publisher": {
+      "@type": "Organization",
+      "name": "{{ SITE_NAME|escapejs }}",
+      "email": "{{ CONTACT_EMAIL|escapejs }}"
+    }
+  }
+  </script>
+  {% block structured_data %}{% endblock %}
+
+  {# Preload the one font file. The stylesheet is the compiled Tailwind plus project css. #}
+  <link rel="preload" href="{% static 'fonts/figtree-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {# Lets keyboard users jump past the top bar. #}
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  {# Shell: app-shell is the narrow citizen column. Wide pages override shell_class with wide-shell. #}
+  <div class="{% block shell_class %}app-shell{% endblock %}">
+    {% block top_bar %}{% include "partials/top_bar.html" %}{% endblock %}
+
+    {# Banner slot: the offline banner is filled by static/js/app.js. Pages may add one more through the banner block. #}
+    <div class="banner-slot">
+      <div class="banner offline-banner" id="offline-banner" hidden>
+        You are offline. Reports are saved on this phone and will send when the network returns.
+      </div>
+      {% block banner %}{% endblock %}
+    </div>
+
+    <main class="content" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    {# Sticky action bar for the main button on form pages. #}
+    {% block action_bar %}{% endblock %}
+
+    {# Citizen navigation by default. Agency pages override with partials/agency_nav.html. #}
+    {% block navigation %}{% include "partials/citizen_nav.html" %}{% endblock %}
+  </div>
+
+  {# Page specific scripts and sheets go here. #}
+  {% block extra_body %}{% endblock %}
+  <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>
