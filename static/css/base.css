@@ -164,11 +164,11 @@ a {
 /* Main area. Bottom padding keeps content clear of the fixed bottom navigation. */
 .content {
   flex: 1;
-  padding: 16px 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 16px);
+  padding: 0;
 }
 
 .wide-shell .content {
-  padding: 24px 24px 48px;
+  padding: 0;
 }
 
 /* Banner strip under the top bar. Hidden when empty. Only one banner shows at a time. */
