@@ -8,13 +8,14 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core import signing
+from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
 
 from accounts.models import User
 from SERVICE_INTERNAL.email import send_activation_email, send_password_reset_email
-from SERVICE_INTERNAL.abstract import is_rate_limited
+from SERVICE_INTERNAL.abstract import info_logger, is_rate_limited
 
 
 ACTIVATION_SALT = 'sorosoke.account.activation'
@@ -26,10 +27,14 @@ def _absolute_url(request, name, *args):
     return request.build_absolute_uri(reverse(name, args=args))
 
 
-def _send_activation_link(request, user):
+def _send_activation_link(request, user, no_async=False):
     """Send a fresh, expiring account-confirmation link."""
     token = signing.dumps({'user_id': user.pk}, salt=ACTIVATION_SALT)
-    send_activation_email(user, _absolute_url(request, 'activate_account', token))
+    return send_activation_email(
+        user,
+        _absolute_url(request, 'activate_account', token),
+        no_async=no_async,
+    )
 
 
 def sign_in(request):
@@ -48,8 +53,7 @@ def sign_in(request):
             if not user.email_verified:
                 error = 'Confirm your email before signing in.'
                 if request.headers.get('HX-Request') == 'true':
-                    response = render_to_string('partials/auth_error.html', {'error': error})
-                    http_response = HttpResponse(response)
+                    http_response = HttpResponse('')
                     http_response['HX-Trigger'] = '{"sorosoke-toast":{"type":"error","message":"Confirm your email before signing in."}}'
                     http_response['X-Sorosoke-Unverified-Email'] = user.email
                     return http_response
@@ -67,8 +71,7 @@ def sign_in(request):
             return redirect(request.POST.get('next') or '/report/')
         error = 'Email or password is not correct'
         if request.headers.get('HX-Request') == 'true':
-            response = render_to_string('partials/auth_error.html', {'error': error})
-            http_response = HttpResponse(response)
+            http_response = HttpResponse('')
             http_response['HX-Trigger'] = '{"sorosoke-toast":{"type":"error","message":"Email or password is not correct"}}'
             return http_response
     return render(request, 'accounts/sign_in.html', {
@@ -94,17 +97,24 @@ def sign_up(request):
         elif not email or not full_name or not password:
             error = 'Complete every field.'
         else:
-            user = User.objects.create_user(email=email, full_name=full_name, password=password)
-            _send_activation_link(request, user)
-            if request.headers.get('HX-Request') == 'true':
-                response = HttpResponse('')
-                response['HX-Redirect'] = '/accounts/sign-in/?check_email=true'
-                response['HX-Trigger'] = '{"sorosoke-toast":{"type":"success","message":"Account created. Check your email."}}'
-                return response
-            return redirect('/accounts/sign-in/?check_email=true')
+            try:
+                # Do not leave someone with a new account but no confirmation
+                # email. The account commits only after mail dispatch succeeds.
+                with transaction.atomic():
+                    user = User.objects.create_user(email=email, full_name=full_name, password=password)
+                    if not _send_activation_link(request, user, no_async=True):
+                        info_logger.warning('Failed to send activation email to %s', email)
+            except Exception:
+                error = 'We could not create your account right now. Please try again.'
+            else:
+                if request.headers.get('HX-Request') == 'true':
+                    response = HttpResponse('')
+                    response['HX-Redirect'] = '/accounts/sign-in/?check_email=true'
+                    response['HX-Trigger'] = '{"sorosoke-toast":{"type":"success","message":"Account created. Your verification email has been sent."}}'
+                    return response
+                return redirect('/accounts/sign-in/?check_email=true')
         if request.headers.get('HX-Request') == 'true':
-            response = render_to_string('partials/auth_error.html', {'error': error})
-            http_response = HttpResponse(response)
+            http_response = HttpResponse('')
             http_response['HX-Trigger'] = '{"sorosoke-toast":{"type":"error","message":"' + error.replace('"', '\\"') + '"}}'
             return http_response
     return render(request, 'accounts/sign_up.html', {

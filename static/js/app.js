@@ -1,49 +1,7 @@
-// OFFLINE BANNER
-// Shows the banner from templates/base.html while the phone has no network, and hides it when the network returns.
+// OFFLINE BANNER AND TOASTS
+// Shows network and action feedback without delaying normal page navigation.
 (function () {
   // The banner element. Pages without it skip this script.
-  // Splash screen: show once per browser session, or whenever a link explicitly asks for it.
-  var splash = document.getElementById('splash-screen');
-  if (splash) {
-    var forceSplash = new URLSearchParams(window.location.search).get('splash') === 'true';
-    var hasShown = sessionStorage.getItem('sorosoke-splash-shown') === '1';
-    if (forceSplash || !hasShown) {
-      splash.setAttribute('aria-hidden', 'false');
-      splash.classList.add('is-visible');
-      sessionStorage.setItem('sorosoke-splash-shown', '1');
-      window.setTimeout(function () {
-        splash.classList.add('is-leaving');
-        window.setTimeout(function () {
-          splash.classList.remove('is-visible', 'is-leaving');
-          splash.style.display = 'none';
-          document.documentElement.classList.remove('sorosoke-loading');
-          splash.setAttribute('aria-hidden', 'true');
-        }, 600);
-      }, 1200);
-    } else {
-      splash.style.display = 'none';
-      document.documentElement.classList.remove('sorosoke-loading');
-    }
-  }
-
-  document.querySelectorAll('[data-splash]').forEach(function (link) {
-    link.addEventListener('click', function (event) {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      var splashOverlay = document.getElementById('splash-screen');
-      if (splashOverlay) {
-        splashOverlay.setAttribute('aria-hidden', 'false');
-        splashOverlay.classList.remove('is-leaving');
-        splashOverlay.classList.add('is-visible');
-      }
-      window.setTimeout(function () {
-        var url = new URL(link.href, window.location.href);
-        url.searchParams.set('splash', 'true');
-        window.location.href = url.toString();
-      }, 650);
-    });
-  });
-
   const banner = document.getElementById('offline-banner');
   if (banner) {
 
@@ -58,7 +16,8 @@
     window.addEventListener('offline', updateBanner);
   }
 
-  // Toast notifications from HTMX response headers or normal application events.
+  // Toast notifications from HTMX response headers, normal application events,
+  // and the server-rendered form fallback messages.
   document.body.addEventListener('sorosoke-toast', function (event) {
     showToast(event.detail);
   });
@@ -69,13 +28,52 @@
     const toast = document.createElement('div');
     toast.className = 'toast toast--' + (detail.type || 'info');
     toast.setAttribute('role', detail.type === 'error' ? 'alert' : 'status');
-    toast.textContent = detail.message || '';
+    const icon = document.createElement('span');
+    icon.className = 'toast__icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = detail.type === 'error' ? '!' : detail.type === 'success' ? '✓' : 'i';
+    const message = document.createElement('span');
+    message.className = 'toast__message';
+    message.textContent = detail.message || '';
+    const close = document.createElement('button');
+    close.className = 'toast__close';
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Dismiss notification');
+    close.textContent = '×';
+    toast.append(icon, message, close);
     region.appendChild(toast);
-    window.setTimeout(function () {
+    let dismissed = false;
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
       toast.classList.add('toast--leaving');
       window.setTimeout(function () { toast.remove(); }, 220);
-    }, 4200);
+    }
+    close.addEventListener('click', dismiss);
+    window.setTimeout(dismiss, 4000);
   }
+
+  // Lets focused page interactions (such as dialogs) use the shared toast UI.
+  window.sorosokeToast = showToast;
+
+  function surfaceInlineFeedback(root) {
+    root.querySelectorAll('.auth-error, .report-error, .profile-alert, .errorlist, [data-toast-message]').forEach(function (element) {
+      if (element.dataset.toastSurfaced === 'true') return;
+      const message = element.dataset.toastMessage || element.textContent.replace(/\s+/g, ' ').trim();
+      if (!message) return;
+      element.dataset.toastSurfaced = 'true';
+      element.hidden = true;
+      showToast({
+        type: element.dataset.toastType || (element.classList.contains('profile-alert--success') ? 'success' : 'error'),
+        message: message
+      });
+    });
+  }
+
+  surfaceInlineFeedback(document);
+  document.body.addEventListener('htmx:afterSwap', function (event) {
+    surfaceInlineFeedback(event.detail.target);
+  });
 
   // HTMX request state: disable the form and every submit control until the response is handled.
   document.body.addEventListener('htmx:beforeRequest', function (event) {

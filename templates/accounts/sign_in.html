@@ -13,8 +13,8 @@
     <h1 id="sign-in-title">Sign in</h1>
   </div>
   <p class="auth-panel__intro">Report a problem and keep following its progress.</p>
-  {% if request.GET.check_email == 'true' %}<p class="auth-panel__intro">Check your email and activate your account before signing in.</p>{% endif %}
-  {% if request.GET.verify_email == 'true' %}<p class="auth-panel__intro">Confirm your email before reporting a problem.</p>{% endif %}
+  {% if request.GET.check_email == 'true' %}<span data-toast-message="Account created. Your verification email has been sent." data-toast-type="success" hidden></span>{% endif %}
+  {% if request.GET.verify_email == 'true' %}<span data-toast-message="Confirm your email before reporting a problem." data-toast-type="error" hidden></span>{% endif %}
   <div id="auth-feedback" aria-live="polite">{% if error %}{% include "partials/auth_error.html" %}{% endif %}</div>
   <form class="auth-form" method="post" action="{% url 'sign_in' %}" hx-post="{% url 'sign_in' %}" hx-target="#auth-feedback" hx-swap="innerHTML">
     {% csrf_token %}
@@ -120,10 +120,13 @@
       }).then(function (response) {
         return response.json();
       }).then(function (data) {
-        message.textContent = data.message || 'If this address needs confirmation, a new link has been sent.';
-        submit.hidden = true;
+        window.sorosokeToast({
+          type: 'success',
+          message: data.message || 'If this address needs confirmation, a new link has been sent.'
+        });
+        dialog.close();
       }).catch(function () {
-        message.textContent = 'We could not send a link right now. Please try again shortly.';
+        window.sorosokeToast({type: 'error', message: 'We could not send a link right now. Please try again shortly.'});
         submit.disabled = false;
         submit.textContent = 'Try again';
       });

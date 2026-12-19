@@ -1440,33 +1440,62 @@
 
 .toast-region {
   position:fixed;
-  z-index:100;
-  right:16px;
-  bottom:16px;
+  z-index:1000;
+  left:50%;
+  bottom:max(20px, env(safe-area-inset-bottom));
   display:grid;
   gap:8px;
-  width:min(360px,calc(100vw - 32px));
+  width:min(420px,calc(100vw - 32px));
+  transform:translateX(-50%);
   pointer-events:none;
 }
 
 .toast {
-  padding:14px 16px;
+  display:grid;
+  grid-template-columns:28px 1fr 28px;
+  align-items:center;
+  gap:10px;
+  min-height:58px;
+  padding:10px 10px 10px 14px;
   background:var(--ink);
   color:var(--surface);
-  border-left:4px solid var(--green);
-  border-radius:var(--radius);
-  box-shadow:0 16px 40px rgba(27,42,34,.24);
-  animation:toast-in 220ms ease both;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;
+  box-shadow:0 12px 32px rgba(27,42,34,.28);
+  animation:toast-in 260ms cubic-bezier(.2,.8,.2,1) both;
   pointer-events:auto;
 }
 
-.toast--error { border-left-color:#B3261E; }
-.toast--success { border-left-color:#55A978; }
+.toast__icon {
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  background:#55A978;
+  color:#06351C;
+  font-size:15px;
+  font-weight:900;
+}
+.toast__message { font-size:14px; font-weight:700; line-height:1.35; }
+.toast__close {
+  width:28px;
+  height:28px;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:rgba(255,255,255,.76);
+  font:400 24px/1 sans-serif;
+  cursor:pointer;
+}
+.toast__close:hover { background:rgba(255,255,255,.12); color:#fff; }
+.toast--error .toast__icon { background:#FFB4AB; color:#601410; }
+.toast--info .toast__icon { background:#B8D8FF; color:#12396A; }
 .toast--leaving { animation:toast-out 220ms ease both; }
 
 @keyframes auth-spin { to { transform:rotate(360deg); } }
-@keyframes toast-in { from { opacity:0;transform:translateY(12px); } }
-@keyframes toast-out { to { opacity:0;transform:translateY(8px); } }
+@keyframes toast-in { from { opacity:0;transform:translateY(18px) scale(.96); } }
+@keyframes toast-out { to { opacity:0;transform:translateY(12px) scale(.98); } }
 
 @media (max-width:560px) {
   .auth-panel {
@@ -1475,7 +1504,7 @@
     padding:24px 16px;
   }
 
-  .toast-region { bottom:80px; }
+  .toast-region { bottom:max(80px, calc(env(safe-area-inset-bottom) + 64px)); }
 }
 
 .report-create,

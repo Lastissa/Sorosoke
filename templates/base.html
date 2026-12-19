@@ -14,34 +14,56 @@
       z-index:2147483647;
       display:grid;
       place-items:center;
-      background:#0B6B3A;
-      color:#FFFFFF;
+      background:#FAF7F0;
+      color:#1B2A22;
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none;
+      transition:opacity 180ms ease-out;
+    }
+    html.sorosoke-loading .sorosoke-splash {
+      opacity:1;
+      visibility:visible;
+      pointer-events:auto;
     }
     .sorosoke-splash__mark {
       display:grid;
       justify-items:center;
-      gap:10px;
+      gap:8px;
       text-align:center;
     }
-    .sorosoke-splash__mark strong { font:800 28px/1 system-ui,sans-serif;letter-spacing:.12em; }
-    .sorosoke-splash__mark small { opacity:.78;font:500 13px/1.4 system-ui,sans-serif; }
+    .sorosoke-splash__mark strong { font:750 22px/1 system-ui,sans-serif;letter-spacing:.1em; }
+    .sorosoke-splash__mark small { color:#4A5A51;font:500 13px/1.4 system-ui,sans-serif; }
     .sorosoke-splash__signal {
-      width:46px;
-      height:46px;
-      border:2px solid rgba(255,255,255,.35);
-      border-top-color:#FFFFFF;
+      width:28px;
+      height:28px;
+      border:2px solid rgba(11,107,58,.12);
+      border-top-color:#0B6B3A;
       border-radius:50%;
+      box-shadow:0 0 0 5px rgba(11,107,58,.04);
       animation:sorosoke-spin 900ms linear infinite;
     }
+    .sorosoke-splash.is-leaving { opacity:0;pointer-events:none; }
     @keyframes sorosoke-spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .sorosoke-splash { transition-duration:0.01ms; }
+      .sorosoke-splash__signal { animation:none; }
+    }
   </style>
   <script>
-    document.documentElement.classList.add('sorosoke-loading');
-    window.setTimeout(function () {
-      var splash = document.getElementById('splash-screen');
-      if (splash) splash.style.display = 'none';
-      document.documentElement.classList.remove('sorosoke-loading');
-    }, 5000);
+    // Show the intro once per browser session, not on normal page navigation.
+    if (sessionStorage.getItem('sorosoke-splash-shown') !== '1') {
+      sessionStorage.setItem('sorosoke-splash-shown', '1');
+      document.documentElement.classList.add('sorosoke-loading');
+      window.setTimeout(function () {
+        var splash = document.getElementById('splash-screen');
+        if (splash) {
+          splash.style.display = 'none';
+          splash.setAttribute('aria-hidden', 'true');
+        }
+        document.documentElement.classList.remove('sorosoke-loading');
+      }, 3000);
+    }
   </script>
 
   {# SEO: title, description, canonical link and robots rule. Pages override the blocks. #}
@@ -89,7 +111,7 @@
   {# Preload the one font file. #}
   <link rel="preload" href="{% static 'fonts/figtree-latin.woff2' %}?v=20261219" as="font" type="font/woff2" crossorigin>
   {# Critical CSS: enough to prevent zero-style paint. Full CSS loads independently. #}
-  <link rel="stylesheet" href="{% static 'css/mini.css' %}?v=20261219">
+  <link rel="stylesheet" href="{% static 'css/mini.css' %}?v=20261219-1">
   <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261219">
   <link rel="stylesheet" href="{% static 'css/components.css' %}?v=20261219">
   <link rel="stylesheet" href="{% static 'css/pages.css' %}?v=20261219">
@@ -106,40 +128,33 @@
   <script>
     (function () {
       var splash = document.getElementById('splash-screen');
-      var forceSplash = new URLSearchParams(window.location.search).get('splash') === 'true';
-      var hasShown = sessionStorage.getItem('sorosoke-splash-shown') === '1';
-      var shouldSplash = forceSplash || !hasShown;
-      var startedAt = Date.now();
-      var released = false;
-      if (shouldSplash) sessionStorage.setItem('sorosoke-splash-shown', '1');
+      var shouldShow = document.documentElement.classList.contains('sorosoke-loading');
 
-      function release() {
-        if (released) return;
-        released = true;
-        if (!shouldSplash) {
+      function hideSplash() {
+        splash.classList.add('is-leaving');
+        window.setTimeout(function () {
           splash.style.display = 'none';
           document.documentElement.classList.remove('sorosoke-loading');
-          return;
-        }
-        var remaining = Math.max(0, 1200 - (Date.now() - startedAt));
-        window.setTimeout(function () {
-          splash.style.opacity = '0';
-          splash.style.transition = 'opacity 600ms';
-          window.setTimeout(function () {
-            splash.style.display = 'none';
-            document.documentElement.classList.remove('sorosoke-loading');
-          }, 600);
-        }, remaining);
+          splash.setAttribute('aria-hidden', 'true');
+        }, 180);
       }
 
-      window.sorosokeReleaseSplash = release;
-      window.setTimeout(function () {
-        if (!released) {
-          released = true;
-          splash.style.display = 'none';
-          document.documentElement.classList.remove('sorosoke-loading');
-        }
-      }, 5000);
+      if (!shouldShow) {
+        splash.style.display = 'none';
+        document.documentElement.classList.remove('sorosoke-loading');
+        splash.setAttribute('aria-hidden', 'true');
+        return;
+      }
+
+      sessionStorage.setItem('sorosoke-splash-shown', '1');
+      var whenReady = function () {
+        window.setTimeout(hideSplash, 150);
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', whenReady, { once: true });
+      } else {
+        whenReady();
+      }
     }());
   </script>
   {# Lets keyboard users jump past the top bar. #}
@@ -173,6 +188,6 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-label="Notifications"></div>
   <script src="{% static 'js/htmx.min.js' %}?v=20261219" defer></script>
   <script src="{% static 'js/alpine.min.js' %}?v=20261219" defer></script>
-  <script src="{% static 'js/app.js' %}?v=20261219" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261219-1" defer></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
   <p class="auth-panel__heading">Agency claim</p>
   <h1 id="claim-title">Claim your agency page</h1>
   {% if sent %}
-  <p class="auth-panel__intro" role="status">Your request has been submitted for administrator review.</p>
+  <span data-toast-message="Your request has been submitted for administrator review." data-toast-type="success" hidden></span>
+  <p class="auth-panel__intro">We will contact you after the review is complete.</p>
   {% else %}
   <form method="post" class="auth-form">{% csrf_token %}
     {{ form.non_field_errors }}

@@ -33,7 +33,41 @@ class ResendActivationTests(TestCase):
         )
 
         self.assertEqual(response['X-Sorosoke-Unverified-Email'], self.user.email)
-        self.assertIn(b'Confirm your email before signing in.', response.content)
+        self.assertEqual(response.content, b'')
+
+    @patch('accounts.views.send_activation_email', return_value=True)
+    def test_sign_up_sends_confirmation_before_reporting_success(self, send_activation_email):
+        response = self.client.post(
+            '/accounts/sign-up/',
+            {
+                'email': 'new@example.com',
+                'full_name': 'New User',
+                'password': 'strong-password',
+                'password_again': 'strong-password',
+            },
+            HTTP_HX_REQUEST='true',
+        )
+
+        self.assertEqual(response['HX-Redirect'], '/accounts/sign-in/?check_email=true')
+        self.assertIn(b'Your verification email has been sent.', response['HX-Trigger'].encode())
+        self.assertTrue(User.objects.filter(email='new@example.com').exists())
+        self.assertTrue(send_activation_email.call_args.kwargs['no_async'])
+
+    @patch('accounts.views.send_activation_email', return_value=False)
+    def test_sign_up_does_not_create_account_when_confirmation_email_fails(self, send_activation_email):
+        response = self.client.post(
+            '/accounts/sign-up/',
+            {
+                'email': 'new@example.com',
+                'full_name': 'New User',
+                'password': 'strong-password',
+                'password_again': 'strong-password',
+            },
+            HTTP_HX_REQUEST='true',
+        )
+
+        self.assertFalse(User.objects.filter(email='new@example.com').exists())
+        self.assertIn(b'We could not create your account right now.', response['HX-Trigger'].encode())
 
     @patch('accounts.views.send_activation_email')
     def test_verified_accounts_do_not_receive_another_link(self, send_activation_email):

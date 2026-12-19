@@ -4,16 +4,16 @@
 <section class="auth-panel">
   {% if valid %}
     {% if already_verified %}
+    <span data-toast-message="Your email was already confirmed." data-toast-type="info" hidden></span>
     <h1>Email already confirmed</h1>
-    <p>You can sign in to SOROSOKE.</p>
     {% else %}
+    <span data-toast-message="Your email is confirmed. You can now sign in." data-toast-type="success" hidden></span>
     <h1>Email confirmed</h1>
-    <p>Your account is active. You can now sign in.</p>
     {% endif %}
     <a class="auth-submit" href="{% url 'sign_in' %}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Sign in</a>
   {% else %}
+    <span data-toast-message="This activation link is invalid or has expired." data-toast-type="error" hidden></span>
     <h1>Link unavailable</h1>
-    <p>This activation link is invalid or has expired.</p>
   {% endif %}
 </section>
 {% endblock %}

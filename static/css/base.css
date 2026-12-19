@@ -70,10 +70,20 @@ a {
   color: var(--green);
 }
 
+/* Remove the browser's blue tap flash without hiding keyboard focus. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Visible keyboard focus: 2px green outline with a 2px gap. */
 :focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
+}
+
+/* Pointer and touch focus should not add a second browser outline. */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Skip link is off-screen until it receives keyboard focus. */

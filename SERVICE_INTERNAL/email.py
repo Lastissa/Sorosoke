@@ -77,7 +77,8 @@ SOROSOKE · Kwara State
 </table></td></tr></table></body></html>"""
 
 
-def send_activation_email(user, activation_url):
+def send_activation_email(user, activation_url, no_async=False):
+    """Send an account-confirmation link, optionally before continuing a request."""
     html = build_email(
         'Confirm your email',
         '<p>Use this link to activate your SOROSOKE account.</p>'
@@ -85,7 +86,12 @@ def send_activation_email(user, activation_url):
         activation_url,
         'Activate account',
     )
-    dispatch_email(user.email, 'Activate your SOROSOKE account', html)
+    return dispatch_email(
+        user.email,
+        'Activate your SOROSOKE account',
+        html,
+        no_async=no_async,
+    )
 
 
 def send_password_reset_email(user, reset_url):

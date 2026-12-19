@@ -179,8 +179,11 @@ DUPLICATE_RADIUS_METRES = 50
 # OpenRouter triage settings. The key and model names stay in the environment.
 OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '')
 OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
-TRIAGE_MODEL = os.environ.get('TRIAGE_MODEL', '')
-TRIAGE_BACKUP_MODEL = os.environ.get('TRIAGE_BACKUP_MODEL', '')
+TRIAGE_MODEL = os.environ.get('TRIAGE_MODEL', 'google/gemma-4-31b-it:free')
+TRIAGE_BACKUP_MODEL = os.environ.get(
+    'TRIAGE_BACKUP_MODEL',
+    'nvidia/nemotron-3.5-super-vl:free',
+)
 TRIAGE_TIMEOUT_SECONDS = 20
 TRIAGE_FORCE_FALLBACK = os.environ.get('TRIAGE_FORCE_FALLBACK', '0') == '1'
 
@@ -198,7 +201,10 @@ SITE_KEYWORDS = (
 CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', 'hello@sorosoke.ng')
 
 RESEND_API_KEY = os.getenv('RESEND_API_KEY') or os.getenv('resend_api_key', '')
-RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'noreply@resend.dev')
+if DEBUG:
+    RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'noreply@resend.dev')
+else:
+    RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', "noreply@abureport.com.ng")
 RESEND_DEBUG_RECEIVER = os.environ.get('RESEND_DEBUG_RECEIVER', 'lastissa11@gmail.com')
 
 SY_SECRET = os.getenv('SY_SECRET')

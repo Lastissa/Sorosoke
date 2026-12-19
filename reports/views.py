@@ -198,10 +198,13 @@ class ReportCreateView(View):
             return redirect('report_detail', client_id=report.client_id)
 
         if error and request.headers.get('HX-Request') == 'true':
-            return HttpResponse(
-                render_to_string('partials/report_error.html', {'error': error}),
-                status=422,
+            response = HttpResponse('', status=422)
+            response['HX-Trigger'] = (
+                '{"sorosoke-toast":{"type":"error","message":"'
+                + error.replace('"', '\\"')
+                + '"}}'
             )
+            return response
 
         return render(
             request,

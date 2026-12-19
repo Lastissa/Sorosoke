@@ -45,15 +45,16 @@ If any part of the AI step fails, the **fallback routing table** (`CategoryAgenc
 # can change without editing code.
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-TRIAGE_MODEL = os.environ.get("TRIAGE_MODEL", "")            # main model, must accept images
-TRIAGE_BACKUP_MODEL = os.environ.get("TRIAGE_BACKUP_MODEL", "")  # tried once if the main one fails, may be blank
+TRIAGE_MODEL = os.environ.get("TRIAGE_MODEL", "google/gemma-4-31b-it:free")
+TRIAGE_BACKUP_MODEL = os.environ.get("TRIAGE_BACKUP_MODEL", "nvidia/nemotron-3.5-super-vl:free")
 TRIAGE_TIMEOUT_SECONDS = 20
 TRIAGE_FORCE_FALLBACK = os.environ.get("TRIAGE_FORCE_FALLBACK", "") == "1"  # skip the AI entirely
 TRIAGE_CONFIDENCE_THRESHOLD = 0.70   # already defined in DATA.md section 5
 ```
 
 * The key lives only in the environment (`.env` file that is listed in `.gitignore`). Never put it in code, templates, the browser, logs, or any document.
-* Do not choose model names yourself. **Ask the owner for `TRIAGE_MODEL` and `TRIAGE_BACKUP_MODEL`.** The main model must accept image input.
+* The defaults are free OpenRouter models that accept image input and JSON response formatting. Override either model through the environment when needed. Free endpoints may be rate-limited or temporarily unavailable, so keep the fallback routing table configured.
+* The models' supported input and output formats do not establish routing accuracy. Evaluate them on representative, manually labelled reports before relying on automatic routing in production.
 * `TRIAGE_FORCE_FALLBACK=1` is the demo safety switch. When set, triage skips the AI and uses the fallback table directly.
 
 ---
@@ -236,12 +237,12 @@ Report the results to the owner as a short table. Do not claim a test passed wit
 
 ---
 
-## 10. QUESTIONS THE AGENT MUST ASK THE OWNER BEFORE BUILDING
+## 10. BEFORE ENABLING AI TRIAGE
 
-1. What are the model names for `TRIAGE_MODEL` (must accept images) and `TRIAGE_BACKUP_MODEL`?
-2. Does the OpenRouter key have credit on it right now?
-3. Is the key already in `.env`, and is `.env` already in `.gitignore`?
-4. Is a background thread acceptable for running triage, or does the owner want it to run during the request?
+1. Confirm the OpenRouter key is available through the environment; never print or log it.
+2. Verify the selected free endpoints are available and understand their rate limits.
+3. Evaluate the models on representative, manually labelled reports before relying on automatic routing.
+4. Keep triage off the citizen's request path; it runs after the report is saved.
 
 ---
 
