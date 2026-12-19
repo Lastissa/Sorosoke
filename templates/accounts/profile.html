@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_class %}wide-shell profile-shell{% endblock %}
+
+{% block content %}
+<section id="profile-root" class="profile-workspace" aria-labelledby="profile-title">
+  <header class="profile-heading">
+    <div>
+      <p>Your account</p>
+      <h1 id="profile-title">Profile</h1>
+    </div>
+  </header>
+
+  {% if profile_message %}<p class="profile-alert profile-alert--success" role="status">{{ profile_message }}</p>{% endif %}
+  {% if profile_error %}<p class="profile-alert profile-alert--error" role="alert">{{ profile_error }}</p>{% endif %}
+
+  <div class="profile-layout">
+    <section class="profile-card">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update">
+        <div class="profile-photo">
+          {% if request.user.profile_image %}
+          <img src="{{ request.user.profile_image.url }}" alt="{{ request.user.full_name }}">
+          {% else %}
+          <span>{{ request.user.full_name|slice:':1'|upper }}</span>
+          {% endif %}
+        </div>
+        <div class="field">
+          <label for="profile_full_name">Full name</label>
+          <input id="profile_full_name" name="full_name" value="{{ request.user.full_name }}" required>
+        </div>
+        <div class="field">
+          <label for="profile_image">Profile photo</label>
+          <input id="profile_image" name="profile_image" type="file" accept="image/*">
+        </div>
+        <button class="profile-primary" type="submit">Update profile</button>
+      </form>
+      {% if request.user.profile_image %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="remove_photo">
+        <button class="profile-danger" type="submit">Remove photo</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="profile-card" aria-labelledby="password-title">
+      <h2 id="password-title">Change password</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="password">
+        <div class="field"><label for="old_password">Current password</label><input id="old_password" name="old_password" type="password" required></div>
+        <div class="field"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" required></div>
+        <button class="profile-primary" type="submit">Update password</button>
+      </form>
+    </section>
+  </div>
+
+  <footer class="profile-footer">
+    <span>App version 1.0.0</span>
+    <time datetime="{% now 'Y-m-d' %}">{% now 'j F Y' %}</time>
+  </footer>
+</section>
+{% endblock %}

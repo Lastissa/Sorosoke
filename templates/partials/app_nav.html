@@ -1,0 +1,24 @@
+{% load static %}
+<nav class="app-navigation" aria-label="Primary">
+  <a class="{% if active_nav == 'home' %}is-active{% endif %}" href="/?splash=true" data-splash>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-home"></use></svg>
+    <span>Home</span>
+  </a>
+  <a class="{% if active_nav == 'public' %}is-active{% endif %}" href="/public/" data-splash>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-bar-chart"></use></svg>
+    <span>Public</span>
+  </a>
+  <a href="/agency/available/" data-splash>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-inbox"></use></svg>
+    <span>Agencies</span>
+  </a>
+  <a href="{% if request.user.is_authenticated %}/accounts/profile/#notifications{% else %}/accounts/sign-in/?next=/accounts/profile/{% endif %}" data-splash>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-bell"></use></svg>
+    <span>Messages</span>
+    {% if unread_notifications %}<b class="app-navigation__count" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</b>{% endif %}
+  </a>
+  <a class="{% if active_nav == 'profile' %}is-active{% endif %}" href="{% if request.user.is_authenticated %}/accounts/profile/{% else %}/accounts/sign-in/?next=/accounts/profile/{% endif %}" data-splash>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'icons.svg' %}#i-user"></use></svg>
+    <span>Profile</span>
+  </a>
+</nav>

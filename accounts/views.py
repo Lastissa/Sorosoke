@@ -4,6 +4,9 @@ from django.contrib.auth import authenticate, login, logout
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 from accounts.models import User
 
@@ -80,3 +83,57 @@ def sign_out(request):
     if request.method == 'POST':
         logout(request)
     return redirect('/')
+
+
+def profile(request):
+    """Show and update the signed-in citizen profile."""
+    if not request.user.is_authenticated:
+        return redirect('/accounts/sign-in/?next=/accounts/profile/')
+
+    message = ''
+    error = ''
+    if request.method == 'POST':
+        action = request.POST.get('action', 'update')
+        if action == 'remove_photo':
+            if request.user.profile_image:
+                request.user.profile_image.delete(save=False)
+                request.user.profile_image = None
+                request.user.save(update_fields=['profile_image'])
+            message = 'Profile photo removed.'
+        elif action == 'password':
+            old_password = request.POST.get('old_password', '')
+            new_password = request.POST.get('new_password', '')
+            if not request.user.check_password(old_password):
+                error = 'The current password is not correct.'
+            else:
+                try:
+                    validate_password(new_password, request.user)
+                except ValidationError as exc:
+                    error = ' '.join(exc.messages)
+                else:
+                    request.user.set_password(new_password)
+                    request.user.save(update_fields=['password'])
+                    update_session_auth_hash(request, request.user)
+                    message = 'Password updated.'
+        else:
+            full_name = request.POST.get('full_name', '').strip()
+            if not full_name:
+                error = 'Full name is required.'
+            else:
+                request.user.full_name = full_name
+                if request.FILES.get('profile_image'):
+                    request.user.profile_image = request.FILES['profile_image']
+                request.user.save()
+                message = 'Profile updated.'
+
+    if request.headers.get('HX-Request') == 'true':
+        response = render_to_string('accounts/profile.html', {
+            'profile_message': message,
+            'profile_error': error,
+        }, request=request)
+        return HttpResponse(response)
+    return render(request, 'accounts/profile.html', {
+        'profile_message': message,
+        'profile_error': error,
+        'active_nav': 'profile',
+    })

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block shell_class %}wide-shell agencies-shell{% endblock %}
+
+{% block content %}
+<section class="agencies-directory" aria-labelledby="agencies-title">
+  <header class="agencies-directory__heading">
+    <p>Responsible offices</p>
+    <h1 id="agencies-title">Available agencies</h1>
+  </header>
+  {% if agencies %}
+  <div class="agencies-directory__list">
+    {% for agency in agencies %}
+    <article>
+      <p>{{ agency.get_status_display }}</p>
+      <h2>{{ agency.name }}</h2>
+      {% if agency.phone %}<a href="tel:{{ agency.phone }}">{{ agency.phone }}</a>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>No agencies are listed yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

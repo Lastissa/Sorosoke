@@ -10,7 +10,6 @@ INSTRUCTION FOR ANY AI TOUCHING THIS PROJECT TO ALWAYS FOLLOW
     -   look for useful resources at online relating to this kind of project
     -   do not ever assume , ask question first
     -   utilize django template tags efficiently in this project e.g escapejs, linebreaker etc
-    -   avoid overbuildingg features beyond realistic scope, creativity is allowed but only essentials
     - try to use as simple alternative as possible and avoid using as CORE COMPLICATED SYSTEM DESIGN PROINCPLES
     - abstraction should be used only when due e.g when more than one entity use that object
     - ALWAYS COMMENT ALL CODE PROPERLY: every file, function, class, setting and non-obvious line (Python, templates, CSS and JavaScript). Models follow DOCS/DATA.MD section 1.1. Plain English, short sentences, say why and not only what. Never strip comments from existing code unless the owner asks

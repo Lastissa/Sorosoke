@@ -7,6 +7,12 @@ from agencies.models import Agency
 from reports.models import Report
 
 
+def available_agencies(request):
+    """Show agencies citizens can send reports to."""
+    agencies = Agency.objects.exclude(status='suspended').order_by('name')
+    return render(request, 'agency/available.html', {'agencies': agencies})
+
+
 def _staff_agency(request):
     """Return the signed-in user's agency or None."""
     if not request.user.is_authenticated:

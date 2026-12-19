@@ -8,6 +8,8 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic.base import RedirectView
 
+handler404 = 'sorosoke.views.page_not_found'
+
 urlpatterns = [
     path('_admin/', admin.site.urls),
     # Account pages needed before a citizen can use the report flow.

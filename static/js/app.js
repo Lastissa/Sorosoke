@@ -2,6 +2,48 @@
 // Shows the banner from templates/base.html while the phone has no network, and hides it when the network returns.
 (function () {
   // The banner element. Pages without it skip this script.
+  // Splash screen: show once per browser session, or whenever a link explicitly asks for it.
+  var splash = document.getElementById('splash-screen');
+  if (splash) {
+    var forceSplash = new URLSearchParams(window.location.search).get('splash') === 'true';
+    var hasShown = sessionStorage.getItem('sorosoke-splash-shown') === '1';
+    if (forceSplash || !hasShown) {
+      splash.setAttribute('aria-hidden', 'false');
+      splash.classList.add('is-visible');
+      sessionStorage.setItem('sorosoke-splash-shown', '1');
+      window.setTimeout(function () {
+        splash.classList.add('is-leaving');
+        window.setTimeout(function () {
+          splash.classList.remove('is-visible', 'is-leaving');
+          splash.style.display = 'none';
+          document.documentElement.classList.remove('sorosoke-loading');
+          splash.setAttribute('aria-hidden', 'true');
+        }, 600);
+      }, 1200);
+    } else {
+      splash.style.display = 'none';
+      document.documentElement.classList.remove('sorosoke-loading');
+    }
+  }
+
+  document.querySelectorAll('[data-splash]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      var splashOverlay = document.getElementById('splash-screen');
+      if (splashOverlay) {
+        splashOverlay.setAttribute('aria-hidden', 'false');
+        splashOverlay.classList.remove('is-leaving');
+        splashOverlay.classList.add('is-visible');
+      }
+      window.setTimeout(function () {
+        var url = new URL(link.href, window.location.href);
+        url.searchParams.set('splash', 'true');
+        window.location.href = url.toString();
+      }, 650);
+    });
+  });
+
   const banner = document.getElementById('offline-banner');
   if (banner) {
 

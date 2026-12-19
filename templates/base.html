@@ -4,6 +4,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html.sorosoke-loading,
+    html.sorosoke-loading body { overflow:hidden; }
+    html.sorosoke-loading body > *:not(.sorosoke-splash) { visibility:hidden; }
+    .sorosoke-splash {
+      position:fixed;
+      inset:0;
+      z-index:2147483647;
+      display:grid;
+      place-items:center;
+      background:#0B6B3A;
+      color:#FFFFFF;
+    }
+    .sorosoke-splash__mark {
+      display:grid;
+      justify-items:center;
+      gap:10px;
+      text-align:center;
+    }
+    .sorosoke-splash__mark strong { font:800 28px/1 system-ui,sans-serif;letter-spacing:.12em; }
+    .sorosoke-splash__mark small { opacity:.78;font:500 13px/1.4 system-ui,sans-serif; }
+    .sorosoke-splash__signal {
+      width:46px;
+      height:46px;
+      border:2px solid rgba(255,255,255,.35);
+      border-top-color:#FFFFFF;
+      border-radius:50%;
+      animation:sorosoke-spin 900ms linear infinite;
+    }
+    @keyframes sorosoke-spin { to { transform:rotate(360deg); } }
+  </style>
+  <script>
+    document.documentElement.classList.add('sorosoke-loading');
+    window.setTimeout(function () {
+      var splash = document.getElementById('splash-screen');
+      if (splash) splash.style.display = 'none';
+      document.documentElement.classList.remove('sorosoke-loading');
+    }, 5000);
+  </script>
 
   {# SEO: title, description, canonical link and robots rule. Pages override the blocks. #}
   <title>{% block seo_title %}{{ page_title|default:SITE_NAME }}{% endblock %}</title>
@@ -47,16 +86,62 @@
   </script>
   {% block structured_data %}{% endblock %}
 
-  {# Preload the one font file. The stylesheet is the compiled Tailwind plus project css. #}
-  <link rel="preload" href="{% static 'fonts/figtree-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-  {# Mini CSS is synchronous so the shell and first screen paint without a flash. #}
-  <link rel="stylesheet" href="{% static 'css/mini.css' %}">
-  {# Large CSS is deferred asynchronously. A print-to-all onload keeps it visible without blocking. #}
-  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="{% static 'css/tailwind.css' %}"></noscript>
+  {# Preload the one font file. #}
+  <link rel="preload" href="{% static 'fonts/figtree-latin.woff2' %}?v=20261219" as="font" type="font/woff2" crossorigin>
+  {# Critical CSS: enough to prevent zero-style paint. Full CSS loads independently. #}
+  <link rel="stylesheet" href="{% static 'css/mini.css' %}?v=20261219">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=20261219">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}?v=20261219">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}?v=20261219">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <div class="sorosoke-splash" id="splash-screen" role="status" aria-live="polite">
+    <div class="sorosoke-splash__mark">
+      <span class="sorosoke-splash__signal"></span>
+      <strong>SOROSOKE</strong>
+      <small>Concerns heard. Action followed.</small>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('splash-screen');
+      var forceSplash = new URLSearchParams(window.location.search).get('splash') === 'true';
+      var hasShown = sessionStorage.getItem('sorosoke-splash-shown') === '1';
+      var shouldSplash = forceSplash || !hasShown;
+      var startedAt = Date.now();
+      var released = false;
+      if (shouldSplash) sessionStorage.setItem('sorosoke-splash-shown', '1');
+
+      function release() {
+        if (released) return;
+        released = true;
+        if (!shouldSplash) {
+          splash.style.display = 'none';
+          document.documentElement.classList.remove('sorosoke-loading');
+          return;
+        }
+        var remaining = Math.max(0, 1200 - (Date.now() - startedAt));
+        window.setTimeout(function () {
+          splash.style.opacity = '0';
+          splash.style.transition = 'opacity 600ms';
+          window.setTimeout(function () {
+            splash.style.display = 'none';
+            document.documentElement.classList.remove('sorosoke-loading');
+          }, 600);
+        }, remaining);
+      }
+
+      window.sorosokeReleaseSplash = release;
+      window.setTimeout(function () {
+        if (!released) {
+          released = true;
+          splash.style.display = 'none';
+          document.documentElement.classList.remove('sorosoke-loading');
+        }
+      }, 5000);
+    }());
+  </script>
   {# Lets keyboard users jump past the top bar. #}
   <a class="skip-link" href="#main-content">Skip to content</a>
 
@@ -80,14 +165,14 @@
     {% block action_bar %}{% endblock %}
 
     {# Citizen navigation by default. Agency pages override with partials/agency_nav.html. #}
-    {% block navigation %}{% include "partials/citizen_nav.html" %}{% endblock %}
+    {% block navigation %}{% include "partials/app_nav.html" %}{% endblock %}
   </div>
 
   {# Page specific scripts and sheets go here. #}
   {% block extra_body %}{% endblock %}
   <div class="toast-region" id="toast-region" aria-live="polite" aria-label="Notifications"></div>
-  <script src="{% static 'js/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/alpine.min.js' %}" defer></script>
-  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'js/htmx.min.js' %}?v=20261219" defer></script>
+  <script src="{% static 'js/alpine.min.js' %}?v=20261219" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261219" defer></script>
 </body>
 </html>

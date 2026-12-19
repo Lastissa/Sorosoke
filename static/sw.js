@@ -4,7 +4,9 @@ var CACHE_NAME = 'sorosoke-shell-v1';
 var CORE_ASSETS = [
   '/',
   '/static/css/mini.css',
-  '/static/css/tailwind.css',
+  '/static/css/base.css',
+  '/static/css/components.css',
+  '/static/css/pages.css',
   '/static/js/app.js',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',

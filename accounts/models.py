@@ -46,6 +46,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Name shown to an agency on a case. Never shown on public pages.
     full_name = models.TextField()
 
+    # Optional profile photo. Citizens may remove it and the account falls back to initials.
+    profile_image = models.ImageField(upload_to='profiles/', null=True, blank=True)
+
     # False until the person opens the signed confirmation link. Reports are not routed while false.
     email_verified = models.BooleanField(default=False)
 

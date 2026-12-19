@@ -2,6 +2,107 @@
 
 .landing-shell .bottom-nav { display:none; }
 
+.not-found {
+  min-height:70vh;
+  display:grid;
+  place-items:center;
+  align-content:center;
+  gap:16px;
+  padding:48px 16px;
+  text-align:center;
+}
+
+.not-found p { margin:0;color:var(--green);font-weight:800; }
+.not-found h1 { max-width:12ch;margin:0 0 16px;font-size:48px;line-height:1; }
+
+.profile-shell,.agencies-shell { max-width:1180px;background:var(--paper); }
+.profile-workspace,.agencies-directory { padding:48px; }
+.profile-heading p,.agencies-directory__heading p { margin:0 0 6px;color:var(--green);font-weight:750; }
+.profile-heading h1,.agencies-directory__heading h1 { margin:0;font-size:64px;line-height:.9;letter-spacing:-.045em; }
+.profile-layout { display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:32px; }
+.profile-card { padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius); }
+.profile-photo { width:96px;height:96px;display:grid;place-items:center;overflow:hidden;margin-bottom:24px;background:var(--ink);color:var(--surface);border-radius:50%;font-size:36px;font-weight:800; }
+.profile-photo img { width:100%;height:100%;object-fit:cover; }
+.profile-primary,.profile-danger { min-height:48px;padding:10px 16px;border:1px solid var(--green);border-radius:var(--radius);font:inherit;font-weight:750;cursor:pointer; }
+.profile-primary { background:var(--green);color:var(--surface); }
+.profile-danger { margin-top:12px;background:var(--surface);color:#B3261E;border-color:#B3261E; }
+.profile-alert { padding:12px;border-radius:var(--radius); }
+.profile-alert--success { background:var(--green-tint);color:var(--green); }
+.profile-alert--error { background:#FBE4E1;color:#B3261E; }
+.profile-footer { display:flex;justify-content:space-between;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-soft);font-size:13px; }
+.agencies-directory__list { display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px; }
+.agencies-directory__list article { padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius); }
+.agencies-directory__list article p { color:var(--green);font-size:13px;font-weight:750; }
+.agencies-directory__list article h2 { margin:8px 0 16px; }
+
+.landing-flow li {
+  opacity:.35;
+  animation:flow-stage 9s infinite;
+  transform-origin:left center;
+}
+
+.landing-flow li:nth-child(2) { animation-delay:3s; }
+.landing-flow li:nth-child(3) { animation-delay:6s; }
+
+@keyframes flow-stage {
+  0%,100% { opacity:.35;transform:translateX(0); }
+  8%,28% { opacity:1;transform:translateX(8px); }
+  32%,100% { opacity:.35;transform:translateX(0); }
+}
+
+.about-sorosoke {
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(420px,1.1fr);
+  gap:48px;
+  align-items:center;
+  padding:96px 48px;
+  background:var(--surface);
+}
+
+.about-sorosoke__copy > p:first-child {
+  margin:0 0 16px;
+  color:var(--green);
+  font-weight:750;
+}
+
+.about-sorosoke__copy h2 {
+  max-width:18ch;
+  margin:0 0 24px;
+  font-size:48px;
+  line-height:1;
+  letter-spacing:-.04em;
+}
+
+.about-sorosoke__copy p:not(:first-child) {
+  max-width:62ch;
+  color:var(--ink-soft);
+  font-size:18px;
+}
+
+.about-sorosoke__image {
+  margin:0;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+
+.about-sorosoke__image img {
+  width:100%;
+  height:100%;
+  max-height:620px;
+  object-fit:cover;
+}
+
+.password-control button {
+  min-width:48px !important;
+  color:var(--ink) !important;
+}
+
+.password-control button .icon {
+  width:20px;
+  height:20px;
+}
+
 .community-feed {
   padding:72px 48px;
   background:var(--ink);
@@ -1637,6 +1738,17 @@
 }
 
 @media (max-width:767px) {
+  .profile-workspace,.agencies-directory { padding:32px 16px 96px; }
+  .profile-layout { grid-template-columns:1fr; }
+  .profile-heading h1,.agencies-directory__heading h1 { font-size:48px; }
+  .agencies-directory__list { grid-template-columns:1fr; }
+  .about-sorosoke {
+    grid-template-columns:1fr;
+    gap:32px;
+    padding:64px 16px;
+  }
+  .about-sorosoke__copy h2 { font-size:38px; }
+  .about-sorosoke__copy p:not(:first-child) { font-size:16px; }
   .community-feed { padding:48px 16px; }
   .community-feed__heading { display:grid;align-items:start;gap:16px; }
   .community-feed__heading h2 { font-size:38px; }

@@ -25,7 +25,12 @@
       <label for="password">Password</label>
       <div class="password-control">
         <input id="password" name="password" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="Enter your password" required>
-        <button type="button" @click="showPassword = !showPassword" :aria-pressed="showPassword.toString()" x-text="showPassword ? 'Hide' : 'Show'">Show</button>
+        <button type="button" @click="showPassword = !showPassword" :aria-pressed="showPassword.toString()" :aria-label="showPassword ? 'Hide password' : 'Show password'">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 12s3.5-5 10-5 10 5 10 5-3.5 5-10 5S2 12 2 12Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+        </button>
       </div>
     </div>
     <button class="auth-submit" type="submit">
@@ -37,4 +42,3 @@
 </section>
 {% endblock %}
 
-{% block navigation %}{% endblock %}

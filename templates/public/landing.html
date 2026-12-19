@@ -83,6 +83,18 @@
   {% endif %}
 </section>
 
+<section class="about-sorosoke" aria-labelledby="about-title">
+  <div class="about-sorosoke__copy">
+    <p>About SOROSOKE</p>
+    <h2 id="about-title">Public funds become public outcomes when concerns are easy to report and harder to ignore.</h2>
+    <p>SOROSOKE is built for people across Kwara State who need a clear route between a problem in their community and the agency responsible for acting on it.</p>
+    <p>We serve traders, farmers, workers, patients, families and every resident who uses roads, drains, waste services and public infrastructure. SOROSOKE exists because taxes and public services should be visible in everyday life: a safe road, a working drain, reliable waste collection and action when something fails.</p>
+  </div>
+  <figure class="about-sorosoke__image">
+    <img src="{% static 'img/taxpayer-collage.png' %}" alt="Nigerian farmers, traders and healthcare workers in a four-person collage" loading="lazy">
+  </figure>
+</section>
+
 {% if nav_categories %}
 <section class="landing-categories" aria-labelledby="category-title">
   <div class="landing-section-heading">
@@ -123,9 +135,6 @@
   </div>
 </section>
 {% endif %}
-{% endblock %}
-
-{% block navigation %}
 <footer class="landing-footer">
   <div class="landing-footer__mark">
     <img src="{% static 'img/logo.png' %}" alt="SOROSOKE" width="2000" height="690">
@@ -136,5 +145,4 @@
     <a href="/agency/claim/">Agency claim</a>
   </div>
 </footer>
-{% include "partials/citizen_nav.html" %}
 {% endblock %}
