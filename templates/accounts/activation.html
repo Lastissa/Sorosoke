@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block shell_class %}app-shell account-shell{% endblock %}
+{% block content %}
+<section class="auth-panel">
+  {% if valid %}
+    {% if already_verified %}
+    <h1>Email already confirmed</h1>
+    <p>You can sign in to SOROSOKE.</p>
+    {% else %}
+    <h1>Email confirmed</h1>
+    <p>Your account is active. You can now sign in.</p>
+    {% endif %}
+    <a class="auth-submit" href="{% url 'sign_in' %}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Sign in</a>
+  {% else %}
+    <h1>Link unavailable</h1>
+    <p>This activation link is invalid or has expired.</p>
+  {% endif %}
+</section>
+{% endblock %}

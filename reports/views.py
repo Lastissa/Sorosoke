@@ -19,6 +19,7 @@ from django.http import FileResponse
 from agencies.models import LocalGovernmentArea
 from reports.models import Category, Report, ReportMedia, SecureCaseLink
 from reports.triage import start_triage
+from SERVICE_INTERNAL.email import send_report_created_email
 
 # How many fixed problems the landing page shows.
 LANDING_FIXED_LIMIT = 3
@@ -101,6 +102,8 @@ def report_create(request):
     """Show the report form and save a citizen's report."""
     if not request.user.is_authenticated:
         return redirect('/accounts/sign-in/?next=/report/')
+    if not request.user.email_verified:
+        return redirect('/accounts/sign-in/?next=/report/&verify_email=true')
 
     categories = Category.objects.all().order_by('name')
     areas = LocalGovernmentArea.objects.all().order_by('name')
@@ -141,6 +144,7 @@ def report_create(request):
             photo = request.FILES.get('photo')
             if photo:
                 ReportMedia.objects.create(report=report, image=photo, kind='report', uploaded_by=request.user)
+            send_report_created_email(request.user, report)
             transaction.on_commit(lambda report_id=report.pk: start_triage(report_id))
             if request.headers.get('HX-Request') == 'true':
                 response = HttpResponse('')

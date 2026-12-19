@@ -13,6 +13,8 @@
     <h1 id="sign-in-title">Sign in</h1>
   </div>
   <p class="auth-panel__intro">Report a problem and keep following its progress.</p>
+  {% if request.GET.check_email == 'true' %}<p class="auth-panel__intro">Check your email and activate your account before signing in.</p>{% endif %}
+  {% if request.GET.verify_email == 'true' %}<p class="auth-panel__intro">Confirm your email before reporting a problem.</p>{% endif %}
   <div id="auth-feedback" aria-live="polite">{% if error %}{% include "partials/auth_error.html" %}{% endif %}</div>
   <form class="auth-form" method="post" action="{% url 'sign_in' %}" hx-post="{% url 'sign_in' %}" hx-target="#auth-feedback" hx-swap="innerHTML">
     {% csrf_token %}
@@ -39,6 +41,99 @@
     </button>
   </form>
   <p class="auth-panel__switch">New to SOROSOKE? <a href="{% url 'sign_up' %}?next={{ next|urlencode }}">Create an account</a></p>
+  <div id="unverified-resend-slot" class="auth-resend-slot" aria-live="polite">
+    {% if unverified_email %}
+      <button class="auth-resend-button" type="button" data-resend-email="{{ unverified_email }}">Resend confirmation email</button>
+    {% endif %}
+  </div>
+  <p class="auth-panel__switch"><a href="{% url 'password_reset_request' %}">Forgot password?</a></p>
 </section>
+
+<dialog class="resend-dialog" id="resend-dialog" aria-labelledby="resend-dialog-title">
+  <div class="resend-dialog__content">
+    <button class="resend-dialog__close" type="button" data-resend-close aria-label="Close">×</button>
+    <div class="resend-dialog__icon" aria-hidden="true">✉</div>
+    <h2 id="resend-dialog-title">Send a new confirmation link?</h2>
+    <p id="resend-dialog-message">We’ll send a fresh link to your email address.</p>
+    <div class="resend-dialog__actions">
+      <button class="resend-dialog__secondary" type="button" data-resend-close>Not now</button>
+      <button class="auth-submit resend-dialog__submit" type="button" id="resend-dialog-submit">Send link</button>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_body %}
+<script>
+  (function () {
+    var slot = document.getElementById('unverified-resend-slot');
+    var dialog = document.getElementById('resend-dialog');
+    var message = document.getElementById('resend-dialog-message');
+    var submit = document.getElementById('resend-dialog-submit');
+    var email = '';
+    if (!slot || !dialog || !submit) return;
+
+    function showResendButton(address) {
+      email = address || email;
+      if (!email || slot.querySelector('[data-resend-email]')) return;
+      var button = document.createElement('button');
+      button.className = 'auth-resend-button';
+      button.type = 'button';
+      button.dataset.resendEmail = email;
+      button.textContent = 'Resend confirmation email';
+      slot.appendChild(button);
+    }
+
+    function openDialog(address) {
+      email = address;
+      message.textContent = 'We’ll send a fresh confirmation link to ' + email + '.';
+      submit.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Send link';
+      dialog.showModal();
+    }
+
+    slot.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-resend-email]');
+      if (button) openDialog(button.dataset.resendEmail);
+    });
+
+    document.querySelectorAll('[data-resend-close]').forEach(function (button) {
+      button.addEventListener('click', function () { dialog.close(); });
+    });
+
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+
+    submit.addEventListener('click', function () {
+      var csrfInput = document.querySelector('.auth-form input[name="csrfmiddlewaretoken"]');
+      if (!email || !csrfInput) return;
+      submit.disabled = true;
+      submit.textContent = 'Sending…';
+      var body = new URLSearchParams({email: email, csrfmiddlewaretoken: csrfInput.value});
+      fetch('{% url "resend_activation" %}', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfInput.value},
+        body: body.toString()
+      }).then(function (response) {
+        return response.json();
+      }).then(function (data) {
+        message.textContent = data.message || 'If this address needs confirmation, a new link has been sent.';
+        submit.hidden = true;
+      }).catch(function () {
+        message.textContent = 'We could not send a link right now. Please try again shortly.';
+        submit.disabled = false;
+        submit.textContent = 'Try again';
+      });
+    });
+
+    document.body.addEventListener('htmx:afterRequest', function (event) {
+      var address = event.detail.xhr.getResponseHeader('X-Sorosoke-Unverified-Email');
+      if (address) showResendButton(address);
+    });
+  }());
+</script>
 {% endblock %}
 

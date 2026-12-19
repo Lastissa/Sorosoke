@@ -1,14 +1,35 @@
 """Small account views used by the citizen reporting flow."""
 
 from django.contrib.auth import authenticate, login, logout
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core import signing
+from django.urls import reverse
+from django.conf import settings
+from django.utils import timezone
 
 from accounts.models import User
+from SERVICE_INTERNAL.email import send_activation_email, send_password_reset_email
+from SERVICE_INTERNAL.abstract import is_rate_limited
+
+
+ACTIVATION_SALT = 'sorosoke.account.activation'
+PASSWORD_RESET_SALT = 'sorosoke.password.reset'
+
+
+def _absolute_url(request, name, *args):
+    """Build an absolute URL for email links."""
+    return request.build_absolute_uri(reverse(name, args=args))
+
+
+def _send_activation_link(request, user):
+    """Send a fresh, expiring account-confirmation link."""
+    token = signing.dumps({'user_id': user.pk}, salt=ACTIVATION_SALT)
+    send_activation_email(user, _absolute_url(request, 'activate_account', token))
 
 
 def sign_in(request):
@@ -23,6 +44,19 @@ def sign_in(request):
             password=request.POST.get('password', ''),
         )
         if user is not None:
+            if not user.email_verified:
+                error = 'Confirm your email before signing in.'
+                if request.headers.get('HX-Request') == 'true':
+                    response = render_to_string('partials/auth_error.html', {'error': error})
+                    http_response = HttpResponse(response)
+                    http_response['HX-Trigger'] = '{"sorosoke-toast":{"type":"error","message":"Confirm your email before signing in."}}'
+                    http_response['X-Sorosoke-Unverified-Email'] = user.email
+                    return http_response
+                return render(request, 'accounts/sign_in.html', {
+                    'error': error,
+                    'next': request.POST.get('next') or '/report/',
+                    'unverified_email': user.email,
+                })
             login(request, user)
             if request.headers.get('HX-Request') == 'true':
                 response = HttpResponse('')
@@ -60,13 +94,13 @@ def sign_up(request):
             error = 'Complete every field.'
         else:
             user = User.objects.create_user(email=email, full_name=full_name, password=password)
-            login(request, user)
+            _send_activation_link(request, user)
             if request.headers.get('HX-Request') == 'true':
                 response = HttpResponse('')
-                response['HX-Redirect'] = request.POST.get('next') or '/report/'
-                response['HX-Trigger'] = '{"sorosoke-toast":{"type":"success","message":"Account created."}}'
+                response['HX-Redirect'] = '/accounts/sign-in/?check_email=true'
+                response['HX-Trigger'] = '{"sorosoke-toast":{"type":"success","message":"Account created. Check your email."}}'
                 return response
-            return redirect(request.POST.get('next') or '/report/')
+            return redirect('/accounts/sign-in/?check_email=true')
         if request.headers.get('HX-Request') == 'true':
             response = render_to_string('partials/auth_error.html', {'error': error})
             http_response = HttpResponse(response)
@@ -78,11 +112,93 @@ def sign_up(request):
     })
 
 
+def resend_activation(request):
+    """Resend confirmation mail without disclosing account existence or state."""
+    message = 'If this address needs confirmation, a new link has been sent.'
+    if request.method != 'POST':
+        return JsonResponse({'message': message}, status=405)
+
+    _, limited = is_rate_limited(
+        request,
+        timeout_window=15 * 60,
+        max_requests=3,
+        reset_timeout=True,
+        scope='activation-resend',
+    )
+    if limited:
+        return JsonResponse({'message': message})
+
+    email = request.POST.get('email', '').strip().lower()
+    user = User.objects.filter(email=email, email_verified=False).first()
+    if user:
+        _send_activation_link(request, user)
+    return JsonResponse({'message': message})
+
+
 def sign_out(request):
     """End the session. Sign-out is deliberately POST-only."""
     if request.method == 'POST':
         logout(request)
     return redirect('/')
+
+
+def activate_account(request, token):
+    """Activate an account through a signed, expiring one-time link."""
+    try:
+        payload = signing.loads(token, salt=ACTIVATION_SALT, max_age=60 * 60 * 24)
+        user = User.objects.get(pk=payload['user_id'])
+    except (signing.BadSignature, User.DoesNotExist, KeyError):
+        return render(request, 'accounts/activation.html', {'valid': False})
+    if user.email_verified:
+        return render(request, 'accounts/activation.html', {'valid': True, 'already_verified': True})
+    user.email_verified = True
+    user.save(update_fields=['email_verified'])
+    return render(request, 'accounts/activation.html', {'valid': True})
+
+
+def password_reset_request(request):
+    """Send a signed password reset link."""
+    sent = False
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        user = User.objects.filter(email=email).first()
+        sent = True
+        if user:
+            token = signing.dumps(
+                {'user_id': user.pk, 'password': user.password},
+                salt=PASSWORD_RESET_SALT,
+            )
+            reset_url = _absolute_url(request, 'password_reset_confirm', token)
+            send_password_reset_email(user, reset_url)
+    return render(request, 'accounts/password_reset_request.html', {'sent': sent})
+
+
+def password_reset_confirm(request, token):
+    """Confirm and apply a password reset."""
+    try:
+        payload = signing.loads(token, salt=PASSWORD_RESET_SALT, max_age=60 * 60)
+        user = User.objects.get(pk=payload['user_id'])
+        if payload.get('password') != user.password:
+            raise signing.BadSignature('Password reset link is no longer valid.')
+    except (signing.BadSignature, User.DoesNotExist, KeyError):
+        return render(request, 'accounts/password_reset_confirm.html', {'valid': False})
+
+    error = ''
+    if request.method == 'POST':
+        password = request.POST.get('password', '')
+        password_again = request.POST.get('password_again', '')
+        if password != password_again:
+            error = 'The two passwords do not match.'
+        else:
+            try:
+                validate_password(password, user)
+            except ValidationError as exc:
+                error = ' '.join(exc.messages)
+            else:
+                user.set_password(password)
+                user.save(update_fields=['password'])
+                return render(request, 'accounts/password_reset_confirm.html', {'valid': True, 'complete': True})
+    return render(request, 'accounts/password_reset_confirm.html', {'valid': True, 'error': error})
 
 
 def profile(request):

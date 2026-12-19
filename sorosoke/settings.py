@@ -25,6 +25,28 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# CSRF requires complete origins (scheme + host), unlike ALLOWED_HOSTS.  Local
+# development remains HTTP; every public host is trusted only over HTTPS.
+_LOCAL_CSRF_HOSTS = {'localhost', '127.0.0.1', '[::1]'}
+
+
+def _csrf_origin_for_host(host):
+    """Build an origin while allowing local hosts to keep their HTTP ports."""
+    hostname = host.partition(']')[0] + ']' if host.startswith('[') else host.partition(':')[0]
+    scheme = 'http' if hostname in _LOCAL_CSRF_HOSTS else 'https'
+    origin_host = f'*{host}' if host.startswith('.') else host
+    return f'{scheme}://{origin_host}'
+
+
+CSRF_TRUSTED_ORIGINS = [
+    _csrf_origin_for_host(host)
+    for host in ALLOWED_HOSTS
+    if host != '*'
+]
+
+# Return a useful, branded response when the CSRF middleware rejects a form.
+CSRF_FAILURE_VIEW = 'sorosoke.views.csrf_failure'
+
 
 INSTALLED_APPS = [
     # Daphne must come first so runserver uses ASGI and Channels works.
@@ -42,6 +64,7 @@ INSTALLED_APPS = [
     'agencies',
     'reports',
     'notifications',
+    '_',
 ]
 
 MIDDLEWARE = [
@@ -173,3 +196,9 @@ SITE_KEYWORDS = (
     'dump site, street light, public service, SOROSOKE'
 )
 CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', 'hello@sorosoke.ng')
+
+RESEND_API_KEY = os.getenv('RESEND_API_KEY') or os.getenv('resend_api_key', '')
+RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'noreply@resend.dev')
+RESEND_DEBUG_RECEIVER = os.environ.get('RESEND_DEBUG_RECEIVER', 'lastissa11@gmail.com')
+
+SY_SECRET = os.getenv('SY_SECRET')

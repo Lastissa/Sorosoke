@@ -16,6 +16,7 @@ from PIL import Image
 from agencies.models import Agency
 from reports.models import Category, CategoryAgencyMapping, Report, TriageResult
 from reports.services import change_status
+from SERVICE_INTERNAL.email import send_agency_report_email
 
 logger = logging.getLogger(__name__)
 
@@ -235,6 +236,7 @@ def triage_report(report_id):
         report.agency = result['agency']
         report.save(update_fields=['category', 'severity', 'agency'])
         change_status(report, Report.Status.ROUTED, actor=None, message=f"Your report was sent to {result['agency'].name}.")
+        send_agency_report_email(result['agency'], report)
 
 
 def start_triage(report_id):

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="auth-panel" aria-labelledby="forbidden-title">
+  <div class="auth-panel__heading">
+    <p>Error 403</p>
+    <h1 id="forbidden-title">Security check failed</h1>
+  </div>
+  <p class="auth-panel__intro">Refresh the page and try again. If the problem continues, return to the home page and start over.</p>
+  <p class="auth-panel__switch"><a href="/">Return home</a></p>
+</section>
+{% endblock %}

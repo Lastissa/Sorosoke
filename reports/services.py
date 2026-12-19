@@ -6,6 +6,7 @@ from django.utils import timezone
 from accounts.models import ActionLog
 from notifications.models import Notification
 from reports.models import Report, StatusUpdate
+from SERVICE_INTERNAL.email import send_status_email
 
 # The only status changes the system allows. Anything else is refused.
 ALLOWED_CHANGES = {
@@ -121,12 +122,14 @@ def change_status(report, new_status, actor, note='', secure_link=None, message=
     # This function is the only place that tells the citizen about a status change.
     # Callers such as triage pass message to replace the default sentence, so the citizen gets one notice.
     if report.reporter_id:
+        reporter = report.reporter
         Notification.objects.create(
             user_id=report.reporter_id,
             report=report,
             kind=Notification.Kind.STATUS_CHANGED,
             message=message or f'Your report {report.client_id} is now {label}.',
         )
+        send_status_email(reporter, report, label)
 
     # People whose report was merged into this one follow the main report's progress.
     # Their own report stays as it is, so each notice points to their own report.

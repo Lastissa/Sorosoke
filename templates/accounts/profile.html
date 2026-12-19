@@ -48,13 +48,8 @@
 
     <section class="profile-card" aria-labelledby="password-title">
       <h2 id="password-title">Change password</h2>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="password">
-        <div class="field"><label for="old_password">Current password</label><input id="old_password" name="old_password" type="password" required></div>
-        <div class="field"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" required></div>
-        <button class="profile-primary" type="submit">Update password</button>
-      </form>
+      <p>For security, password changes use a reset link sent to your account email.</p>
+      <a class="profile-primary" href="{% url 'password_reset_request' %}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">Send reset link</a>
     </section>
   </div>
 

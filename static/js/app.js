@@ -98,6 +98,15 @@
       control.disabled = false;
     });
   });
+
+  // HTMX does not swap 4xx responses by default.  A CSRF failure from an
+  // authentication form is expected to be an inline, actionable message.
+  document.body.addEventListener('htmx:beforeSwap', function (event) {
+    if (event.detail.xhr.status === 403 && event.detail.target.id === 'auth-feedback') {
+      event.detail.shouldSwap = true;
+      event.detail.isError = false;
+    }
+  });
 })();
 
 // Offline assets and report queue.
