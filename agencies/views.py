@@ -3,6 +3,8 @@
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 
+from accounts.models import AgencyClaimRequest
+from agencies.forms import AgencyClaimForm
 from agencies.models import Agency
 from reports.models import Report
 
@@ -64,7 +66,16 @@ def account(request):
 
 
 def claim(request):
-    """Collect a neutral agency claim request."""
-    agencies = Agency.objects.exclude(status='suspended').order_by('name')
-    sent = request.method == 'POST'
-    return render(request, 'agency/claim.html', {'agencies': agencies, 'sent': sent})
+    """Save an agency claim request for administrator review."""
+    form = AgencyClaimForm(request.POST or None)
+    sent = False
+    if request.method == 'POST' and form.is_valid():
+        AgencyClaimRequest.objects.create(
+            agency=form.cleaned_data['agency'],
+            entered_email=form.cleaned_data['email'],
+            description=form.cleaned_data['description'],
+            note=form.cleaned_data['note'],
+        )
+        sent = True
+        form = AgencyClaimForm()
+    return render(request, 'agency/claim.html', {'form': form, 'sent': sent})

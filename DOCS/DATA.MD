@@ -100,11 +100,18 @@ Settings for this model: `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = ["full_n
 
 **Admin:** because the model is custom, write a small custom admin class for it (list by email, full name, active, verified). Do not rely on Django's default `UserAdmin`.
 
-### 2.1 LocalGovernmentArea (app: agencies)
+### 2.1 State and LocalGovernmentArea (app: agencies)
+
+`State` stores Nigeria's 36 states and the Federal Capital Territory. State records
+are created by the location migration. Local Government Areas are maintained in
+Django admin; the initial Kwara list is seeded, and additional states' LGAs must be
+added from a verified dataset before they can be selected.
 
 | Field | Type | Notes |
 |---|---|---|
-| name | text, unique | The 16 Local Government Areas of Kwara State |
+| State.name | text, unique | Nigerian state or Federal Capital Territory |
+| LocalGovernmentArea.name | text | LGA name |
+| LocalGovernmentArea.state | foreign key to State | Required; LGA names are unique within a state |
 
 ### 2.2 Agency (app: agencies)
 
@@ -115,7 +122,7 @@ Settings for this model: `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = ["full_n
 | official_email | email, null, blank | The only address that receives claim links and secure case links. Null until the owner confirms one. While null, no claim link or secure case link is created or sent for this agency |
 | phone | text, blank | Shown as a `tel:` link |
 | status | choice | `listed`, `pending_check`, `verified`, `suspended` (default `listed`) |
-| areas | many-to-many to LocalGovernmentArea | Empty means the agency covers the whole state |
+| areas | many-to-many to LocalGovernmentArea | Optional explicit service-area list |
 | supervising_office_name | text, blank | Example: Office of the Commissioner |
 | supervising_office_email | email, blank | Where escalations go. If blank, escalations go to the administrator |
 | updated_at | date and time | |
@@ -167,9 +174,13 @@ This is the **fallback routing table**. It must always work without the AI.
 |---|---|---|
 | category | foreign key to Category | |
 | agency | foreign key to Agency | |
-| area | foreign key to LocalGovernmentArea, null | Null means the default for the whole state |
+| states | many-to-many to State | Every selected state means coverage across that whole state |
+| areas | many-to-many to LocalGovernmentArea | Adds specific LGAs, including LGAs outside selected states |
 
-Unique together: `category` and `area`. Lookup order: the row matching the report's category and Local Government Area first, then the row with the same category and a null area.
+There is one mapping row per category and agency. Multiple states and LGAs can be
+selected on that row; selecting no locations means nationwide coverage. Multiple
+agencies may still handle the same category. Lookup priority is LGA, then state,
+then nationwide, checking a category and its parent categories.
 
 ### 2.7 Report (app: reports)
 
@@ -182,6 +193,7 @@ Unique together: `category` and `area`. Lookup order: the row matching the repor
 | landmark | text, blank | "Nearby street or landmark" |
 | latitude | decimal, null | |
 | longitude | decimal, null | |
+| state | foreign key to State, null | Selected state; nullable for historical reports |
 | area | foreign key to LocalGovernmentArea, null | |
 | agency | foreign key to Agency, null | Set when routed |
 | status | choice | See section 3 |
@@ -360,7 +372,7 @@ Duplicate check: same category, within `DUPLICATE_RADIUS_METRES`, and the other 
 
 ## 6. ADMINISTRATOR (DJANGO ADMIN) REGISTRATION
 
-Register these and nothing else: User (with the custom admin class from section 2.0), Agency, AgencyStaff, AgencyClaimRequest, Category, CategoryAgencyMapping, LocalGovernmentArea, Report (read mostly), StatusUpdate (read only), TriageResult (read only), ActionLog (read only).
+Register these and nothing else: User (with the custom admin class from section 2.0), Agency, AgencyStaff, AgencyClaimRequest, State, LocalGovernmentArea, Category, CategoryAgencyMapping, Report (read mostly), StatusUpdate (read only), TriageResult (read only), ActionLog (read only).
 
 * Agency list shows name, status, official email. Add admin actions: "Mark as verified", "Suspend".
 * Approving a claim in admin creates the head `AgencyStaff` row and sets the agency to `verified`.

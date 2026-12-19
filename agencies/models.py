@@ -1,22 +1,49 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+
+
+class State(models.Model):
+    """A Nigerian state or the Federal Capital Territory."""
+
+    name = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('name',)
+
+    def __str__(self):
+        return self.name
 
 
 class LocalGovernmentArea(models.Model):
     """
     LOCAL GOVERNMENT AREA
-    One of the 16 local government areas of Kwara State.
+    An LGA belonging to one state or territory.
     The administrator keeps this list. Reports and routing rules point to it.
     """
 
-    # Official name of the area, for example Ilorin West. Unique avoids duplicates.
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    state = models.ForeignKey(
+        State,
+        on_delete=models.PROTECT,
+        related_name='local_government_areas',
+    )
 
     # When this area was added to the list.
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['state', 'name'],
+                name='unique_lga_name_per_state',
+            ),
+        ]
+
     def __str__(self):
-        """Return the area name for selects and admin lists."""
-        return self.name
+        """Return the LGA and its state for selects and admin lists."""
+        return f'{self.name}, {self.state.name}' if self.state_id else self.name
 
 
 class Agency(models.Model):
@@ -40,8 +67,20 @@ class Agency(models.Model):
     # Official name shown to citizens. Must be unique so there are no duplicate agencies.
     name = models.CharField(max_length=200, unique=True)
 
+    # Public description used to explain the agency's responsibilities.
+    description = models.TextField(blank=True)
+
     # Short unique name used in links.
     slug = models.SlugField(max_length=200, unique=True)
+
+    # Parent organization or office, when this agency is part of a real hierarchy.
+    parent = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='children',
+    )
 
     # The only address that receives claim links and secure case links.
     # Null means the administrator has not confirmed one yet. No email is sent to
@@ -80,3 +119,26 @@ class Agency(models.Model):
     def __str__(self):
         """Return the official name for selects, lists and links."""
         return self.name
+
+    def clean(self):
+        """Prevent an agency from becoming its own parent or descendant."""
+        super().clean()
+        if self.parent_id and (
+            self.parent_id == self.pk
+            or any(ancestor.pk == self.pk for ancestor in self.parent.get_ancestors())
+        ):
+            raise ValidationError({'parent': 'An agency cannot be its own parent or descendant.'})
+
+    def get_ancestors(self):
+        """Return this agency followed by its parents, nearest first."""
+        ancestors = []
+        seen = set()
+        agency = self
+        while agency is not None:
+            identity = agency.pk if agency.pk is not None else id(agency)
+            if identity in seen:
+                break
+            seen.add(identity)
+            ancestors.append(agency)
+            agency = agency.parent
+        return ancestors

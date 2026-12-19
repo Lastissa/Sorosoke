@@ -70,16 +70,33 @@
 
       <div class="report-fields report-fields--two">
         <div class="field">
-          <label for="area">Local government area</label>
-          <select id="area" name="area">
-            <option value="">Choose an area</option>
-            {% for area in areas %}<option value="{{ area.pk }}">{{ area.name }}</option>{% endfor %}
+          <label for="state">State</label>
+          <select id="state" name="state" required>
+            <option value="">Choose a state</option>
+            {% for state in states %}
+            <option value="{{ state.pk }}" {% if selected_state_id|stringformat:"s" == state.pk|stringformat:"s" %}selected{% endif %}>
+              {{ state.name }}
+            </option>
+            {% endfor %}
           </select>
         </div>
         <div class="field">
-          <label for="landmark">Street or landmark</label>
-          <input id="landmark" name="landmark" autocomplete="street-address" placeholder="e.g. Taiwo Road">
+          <label for="area">Local government area <span>(optional)</span></label>
+          <select id="area" name="area" disabled aria-describedby="area-help">
+            <option value="">Choose a state first</option>
+            {% for area in areas %}
+            <option value="{{ area.pk }}" data-state-id="{{ area.state_id }}"
+                    {% if selected_area_id|stringformat:"s" == area.pk|stringformat:"s" %}selected{% endif %}>
+              {{ area.name }}
+            </option>
+            {% endfor %}
+          </select>
+          <small id="area-help">Select a state to see its LGAs.</small>
         </div>
+      </div>
+      <div class="field">
+        <label for="landmark">Street or landmark</label>
+        <input id="landmark" name="landmark" autocomplete="street-address" placeholder="e.g. Taiwo Road">
       </div>
     </section>
 
@@ -94,15 +111,19 @@
 
       <div class="category-picker">
         <span class="category-picker__label">What needs attention?</span>
+        {% if categories %}
         <div class="category-picker__options">
           {% for category in categories %}
           <label>
             <input type="radio" name="category" value="{{ category.pk }}"
                    {% if request.GET.category == category.slug %}checked{% endif %}>
-            <span>{{ category.name }}</span>
+            <span>{{ category.full_name }}</span>
           </label>
           {% endfor %}
         </div>
+        {% else %}
+        <p class="report-error" role="alert">No report categories are available right now. Please try again later.</p>
+        {% endif %}
       </div>
 
       <div class="field">
@@ -130,6 +151,43 @@
 
 {% block extra_body %}
 <script>
+  (function () {
+    var stateSelect = document.getElementById('state');
+    var areaSelect = document.getElementById('area');
+    var areaHelp = document.getElementById('area-help');
+    if (!stateSelect || !areaSelect) return;
+
+    var areaOptions = Array.prototype.slice.call(areaSelect.options, 1);
+    function updateAreas(resetSelection) {
+      var stateId = stateSelect.value;
+      var available = 0;
+      areaOptions.forEach(function (option) {
+        var matches = option.getAttribute('data-state-id') === stateId;
+        option.hidden = !matches;
+        option.disabled = !matches;
+        if (matches) available += 1;
+      });
+
+      if (resetSelection || (areaSelect.value && areaSelect.selectedOptions[0].disabled)) {
+        areaSelect.value = '';
+      }
+      areaSelect.disabled = !stateId;
+      if (!stateId) {
+        areaHelp.textContent = 'Select a state to see its LGAs.';
+      } else if (!available) {
+        areaHelp.textContent = 'No LGAs are listed for this state yet. You can still add a landmark.';
+      } else {
+        areaHelp.textContent = 'Choose the LGA where the problem is located, if known.';
+      }
+      areaSelect.options[0].textContent = stateId ? 'Choose an LGA' : 'Choose a state first';
+    }
+
+    stateSelect.addEventListener('change', function () {
+      updateAreas(true);
+    });
+    updateAreas(false);
+  }());
+
   // Report-page state stays in Alpine; HTMX owns the server submission.
   document.addEventListener('alpine:init', function () {
     Alpine.data('reportPage', function () {

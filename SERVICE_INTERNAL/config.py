@@ -71,7 +71,11 @@ def get_category_choices():
     first migration, so a page can still render.
     """
     def load():
-        return list(Category.objects.order_by("name").values("name", "slug", "icon"))
+        categories = Category.objects.filter(children__isnull=True).order_by("name")
+        return [
+            {"name": category.full_name, "slug": category.slug, "icon": category.icon}
+            for category in categories
+        ]
 
     try:
         return cache_or_run(CATEGORY_CACHE_KEY, load, CATEGORY_CACHE_SECONDS)

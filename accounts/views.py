@@ -43,6 +43,7 @@ def sign_in(request):
             username=request.POST.get('email', '').strip(),
             password=request.POST.get('password', ''),
         )
+        
         if user is not None:
             if not user.email_verified:
                 error = 'Confirm your email before signing in.'

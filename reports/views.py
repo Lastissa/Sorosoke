@@ -15,8 +15,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.contrib.staticfiles.finders import find
 from django.http import FileResponse
+from django.views import View
 
-from agencies.models import LocalGovernmentArea
+from agencies.models import LocalGovernmentArea, State
 from reports.models import Category, Report, ReportMedia, SecureCaseLink
 from reports.triage import start_triage
 from SERVICE_INTERNAL.email import send_report_created_email
@@ -70,7 +71,7 @@ def landing(request):
     """Show the landing page. Everyone can open it, signed in or not."""
     community_feed = (
         Report.objects.filter(merged_into__isnull=True)
-        .select_related('category', 'area')
+        .select_related('category', 'state', 'area')
         .prefetch_related('media')
         .order_by('-created_at')[:9]
     )
@@ -85,40 +86,76 @@ def landing(request):
             'category': community_report.category.name if community_report.category else 'Community problem',
             'landmark': community_report.landmark,
             'area': community_report.area.name if community_report.area else '',
+            'state': community_report.state.name if community_report.state else '',
+            'location': ', '.join(
+                location
+                for location in (
+                    community_report.area.name if community_report.area else '',
+                    community_report.state.name if community_report.state else '',
+                )
+                if location
+            ) or 'Nigeria',
             'status': community_report.status,
             'status_label': community_report.get_status_display(),
             'created_at': community_report.created_at,
             'photo_url': photo.image.url if photo else '',
         })
     return render(request, 'public/landing.html', {
-        'page_title': 'SOROSOKE: report a problem in Kwara State',
+        'page_title': 'SOROSOKE: report a problem in Nigeria',
         'active_nav': 'home',
         'recent_fixed': get_recent_fixed_reports(),
         'community_feed': feed,
     })
 
 
-def report_create(request):
+class ReportCreateView(View):
     """Show the report form and save a citizen's report."""
-    if not request.user.is_authenticated:
-        return redirect('/accounts/sign-in/?next=/report/')
-    if not request.user.email_verified:
-        return redirect('/accounts/sign-in/?next=/report/&verify_email=true')
 
-    categories = Category.objects.all().order_by('name')
-    areas = LocalGovernmentArea.objects.all().order_by('name')
-    error = ''
+    template_name = 'citizen/report_create.html'
 
-    if request.method == 'POST':
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('/accounts/sign-in/?next=/report/')
+        if not request.user.email_verified:
+            return redirect('/accounts/sign-in/?next=/report/&verify_email=true')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, error='', selected_state_id=None, selected_area_id=None):
+        return {
+            'page_title': 'Report a problem',
+            'active_nav': 'report',
+            'categories': Category.objects.filter(children__isnull=True).order_by('name'),
+            'states': State.objects.all(),
+            'areas': LocalGovernmentArea.objects.select_related('state').order_by('name'),
+            'error': error,
+            'selected_state_id': selected_state_id,
+            'selected_area_id': selected_area_id,
+            'show_back': True,
+            'back_url': '/',
+        }
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, self.get_context_data())
+
+    def post(self, request, *args, **kwargs):
         category_id = request.POST.get('category')
-        category = Category.objects.filter(pk=category_id).first() if category_id else None
+        category = Category.objects.filter(
+            pk=category_id,
+            children__isnull=True,
+        ).first() if category_id else None
+        state_id = request.POST.get('state')
+        state = State.objects.filter(pk=state_id).first() if state_id else None
         area_id = request.POST.get('area')
-        area = LocalGovernmentArea.objects.filter(pk=area_id).first() if area_id else None
+        area = LocalGovernmentArea.objects.filter(
+            pk=area_id,
+            state=state,
+        ).first() if area_id and state else None
         description = request.POST.get('description', '').strip()
         landmark = request.POST.get('landmark', '').strip()
 
         latitude = request.POST.get('latitude') or None
         longitude = request.POST.get('longitude') or None
+        error = ''
         try:
             latitude = Decimal(latitude) if latitude else None
             longitude = Decimal(longitude) if longitude else None
@@ -126,15 +163,22 @@ def report_create(request):
             latitude = longitude = None
             error = 'The location is not valid. Try choosing it again.'
 
-        if category is None:
-            error = 'Choose what needs attention.'
-        elif error:
-            pass
-        else:
+        if not error and state is None:
+            error = 'Choose a state.'
+        elif not error and area_id and area is None:
+            error = 'Choose an LGA that belongs to the selected state.'
+        elif not error and category is None:
+            if Category.objects.filter(children__isnull=True).exists():
+                error = 'Choose a report category.'
+            else:
+                error = 'No report categories are available right now.'
+
+        if not error:
             report = Report.objects.create(
                 client_id=uuid.uuid4(),
                 reporter=request.user,
                 category=category,
+                state=state,
                 area=area,
                 description=description,
                 landmark=landmark,
@@ -153,21 +197,21 @@ def report_create(request):
                 return response
             return redirect('report_detail', client_id=report.client_id)
 
-    if error and request.headers.get('HX-Request') == 'true':
-        return HttpResponse(
-            render_to_string('partials/report_error.html', {'error': error}),
-            status=422,
-        )
+        if error and request.headers.get('HX-Request') == 'true':
+            return HttpResponse(
+                render_to_string('partials/report_error.html', {'error': error}),
+                status=422,
+            )
 
-    return render(request, 'citizen/report_create.html', {
-        'page_title': 'Report a problem',
-        'active_nav': 'report',
-        'categories': categories,
-        'areas': areas,
-        'error': error,
-        'show_back': True,
-        'back_url': '/',
-    })
+        return render(
+            request,
+            self.template_name,
+            self.get_context_data(
+                error=error,
+                selected_state_id=state_id,
+                selected_area_id=area_id,
+            ),
+        )
 
 
 def my_reports(request):
@@ -243,9 +287,12 @@ def public_dashboard(request):
         'resolved_reports': resolved.count(),
         'average_days': average_days,
         'agencies': agencies,
-        'latest_reports': reports.select_related('category', 'area').order_by('-created_at')[:12],
-        'categories': Category.objects.all().order_by('name'),
-        'areas': LocalGovernmentArea.objects.all().order_by('name'),
+        'latest_reports': reports.select_related('category', 'state', 'area').order_by('-created_at')[:12],
+        'categories': Category.objects.filter(children__isnull=True).order_by('name'),
+        'areas': LocalGovernmentArea.objects.select_related('state').order_by(
+            'state__name',
+            'name',
+        ),
     })
 
 

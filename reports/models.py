@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -18,8 +19,17 @@ class Category(models.Model):
     # Short unique name used in links and filters.
     slug = models.SlugField(max_length=100, unique=True)
 
-    # Name of the symbol in the shared icon sprite.
+    # Name of the symbol in the shared icon sprite.This exist so feild can be used in the front end to display the icon.
     icon = models.CharField(max_length=50)
+
+    # Parent category for grouping, for example "Waste" -> "Illegal dumping".
+    parent = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='children',
+    )
 
     # When this category was added.
     created_at = models.DateTimeField(auto_now_add=True)
@@ -32,11 +42,39 @@ class Category(models.Model):
         """Return the category name for selects and lists."""
         return self.name
 
+    def clean(self):
+        """Prevent this category from becoming its own ancestor."""
+        super().clean()
+        if self.parent_id and (
+            self.parent_id == self.pk
+            or any(ancestor.pk == self.pk for ancestor in self.parent.get_ancestors())
+        ):
+            raise ValidationError({'parent': 'A category cannot be its own parent or descendant.'})
+
+    def get_ancestors(self):
+        """Return this category followed by its parents, nearest first."""
+        ancestors = []
+        seen = set()
+        category = self
+        while category is not None:
+            identity = category.pk if category.pk is not None else id(category)
+            if identity in seen:
+                break
+            seen.add(identity)
+            ancestors.append(category)
+            category = category.parent
+        return ancestors
+
+    @property
+    def full_name(self):
+        """Return the category path for labels that need to distinguish subcategories."""
+        return ' / '.join(category.name for category in reversed(self.get_ancestors()))
+
 
 class CategoryAgencyMapping(models.Model):
     """
     CATEGORY AGENCY MAPPING
-    The fallback routing table that sends a category and area to one agency.
+    The routing table that connects a category, agency, and geographic scope.
     It must keep working when the AI service is unavailable.
     """
 
@@ -54,31 +92,45 @@ class CategoryAgencyMapping(models.Model):
         related_name='category_mappings',
     )
 
-    # Area this rule applies to. Null means the default for the whole state.
-    area = models.ForeignKey(
+    # Each selected state means the agency covers every LGA in that state.
+    states = models.ManyToManyField(
+        'agencies.State',
+        blank=True,
+        related_name='category_agency_mappings',
+        help_text='Each selected state includes all of its local government areas.',
+    )
+
+    # Add specific LGA coverage, including LGAs outside selected states.
+    areas = models.ManyToManyField(
         'agencies.LocalGovernmentArea',
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
         related_name='category_mappings',
+        help_text='Selected LGAs add coverage beyond any selected whole states.',
     )
 
     # When this rule was made.
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # One agency per category and area, so routing never has two answers.
+        # One row records all geographic coverage for this agency/category pair.
         constraints = [
             models.UniqueConstraint(
-                fields=['category', 'area'],
-                name='one_agency_per_category_area',
+                fields=['category', 'agency'],
+                name='unique_category_agency_mapping',
             ),
         ]
 
     def __str__(self):
         """Return the rule in plain words for admin lists."""
-        area = self.area.name if self.area else 'Kwara State'
-        return f'{self.category.name} in {area} goes to {self.agency.name}'
+        if not self.pk:
+            return f'{self.category.name} goes to {self.agency.name}'
+        coverage = list(self.states.order_by('name').values_list('name', flat=True))
+        coverage.extend(
+            f'{area.name}, {area.state.name}'
+            for area in self.areas.select_related('state').order_by('state__name', 'name')
+        )
+        scope = ', '.join(coverage) if coverage else 'all Nigeria'
+        return f'{self.category.name} in {scope} goes to {self.agency.name}'
 
 
 class Report(models.Model):
@@ -168,6 +220,16 @@ class Report(models.Model):
         related_name='reports',
     )
 
+    # State selected by the citizen. Kept separately so state remains known
+    # when an LGA is not provided.
+    state = models.ForeignKey(
+        'agencies.State',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reports',
+    )
+
     # Agency that received the case. Null until routing runs.
     agency = models.ForeignKey(
         'agencies.Agency',
@@ -221,6 +283,13 @@ class Report(models.Model):
 
     # Last change to the report.
     updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        super().clean()
+        if self.area_id and self.state_id and self.area.state_id != self.state_id:
+            raise ValidationError({'area': 'The LGA must belong to the selected state.'})
+        if self.area_id and not self.state_id:
+            self.state_id = self.area.state_id
 
     def reported_by_count(self):
         """Return how many people reported this problem, counting merged duplicates."""

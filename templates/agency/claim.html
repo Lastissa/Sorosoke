@@ -4,13 +4,59 @@
 <section class="auth-panel" aria-labelledby="claim-title">
   <p class="auth-panel__heading">Agency claim</p>
   <h1 id="claim-title">Claim your agency page</h1>
-  {% if sent %}<p class="auth-panel__intro">We sent a claim link to the official email of this agency.</p>{% else %}
+  {% if sent %}
+  <p class="auth-panel__intro" role="status">Your request has been submitted for administrator review.</p>
+  {% else %}
   <form method="post" class="auth-form">{% csrf_token %}
-    <div class="field"><label for="agency">Agency</label><select id="agency" name="agency">{% for agency in agencies %}<option value="{{ agency.pk }}">{{ agency.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="email">Official email</label><input id="email" name="email" type="email" required></div>
-    <div class="field"><label for="note">Note</label><textarea id="note" name="note"></textarea></div>
-    <button class="auth-submit" type="submit"><span class="auth-submit__label">Request claim link</span></button>
+    {{ form.non_field_errors }}
+    <div class="field">
+      {{ form.agency.label_tag }}
+      {{ form.agency }}
+      {{ form.agency.errors }}
+    </div>
+    <div class="field">
+      {{ form.email.label_tag }}
+      {{ form.email }}
+      {{ form.email.errors }}
+    </div>
+    <div class="field">
+      {{ form.description.label_tag }}
+      {{ form.description }}
+      <small>Required. Tell us what your agency does and the services it is responsible for.</small>
+      {{ form.description.errors }}
+    </div>
+    <div class="field">
+      {{ form.note.label_tag }}
+      {{ form.note }}
+      <small>Optional. Add any other information you feel we should know.</small>
+      {{ form.note.errors }}
+    </div>
+    <button class="auth-submit" type="submit"><span class="auth-submit__label">Submit claim request</span></button>
   </form>
   {% endif %}
+</section>
+
+<section class="auth-panel claim-faq" aria-labelledby="claim-faq-title">
+  <h2 id="claim-faq-title">Frequently asked questions</h2>
+  <details>
+    <summary>What does claiming an agency page mean?</summary>
+    <p>It lets an agency representative ask to manage the agency's information and, after review, use the agency portal.</p>
+  </details>
+  <details>
+    <summary>How will the agency name appear on SOROSOKE?</summary>
+    <p>SOROSOKE reserves the right to determine the final name shown on the platform. We may standardize the name for clarity and consistency; submitting a preferred name does not guarantee it will be used.</p>
+  </details>
+  <details>
+    <summary>What should I write in the description?</summary>
+    <p>The description is required. Briefly explain the agency's responsibilities and the services it provides so the request can be reviewed and reports can be matched appropriately.</p>
+  </details>
+  <details>
+    <summary>What is the optional note for?</summary>
+    <p>The note is only for additional information you feel we should know. It is not a replacement for the required description.</p>
+  </details>
+  <details>
+    <summary>Does submitting this form automatically approve the claim?</summary>
+    <p>No. The request is submitted for administrator review. Submission does not itself grant access to the agency page or portal.</p>
+  </details>
 </section>
 {% endblock %}

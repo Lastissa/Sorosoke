@@ -1,4 +1,4 @@
-{# Landing page: real Kwara problems, an image-led hero and clear next actions. #}
+{# Landing page: an image-led hero and clear next actions. #}
 {% extends "base.html" %}
 {% load static %}
 
@@ -60,7 +60,7 @@
       <a href="/report/{{ item.client_id }}/">
         <div class="community-card__media">
           {% if item.photo_url %}
-          <img src="{{ item.photo_url }}" alt="{{ item.category }} reported in {{ item.area|default:'Kwara State' }}" loading="lazy">
+          <img src="{{ item.photo_url }}" alt="{{ item.category }} reported in {{ item.location }}" loading="lazy">
           {% else %}
           <div class="community-card__placeholder" aria-hidden="true">SOROSOKE</div>
           {% endif %}
@@ -69,7 +69,7 @@
         <div class="community-card__body">
           <p>{{ item.category }}</p>
           <h3>{{ item.landmark|default:'Location not added' }}</h3>
-          {% if item.area %}<small>{{ item.area }}</small>{% endif %}
+          <small>{{ item.location }}</small>
           <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|timesince }} ago</time>
         </div>
       </a>
@@ -87,7 +87,7 @@
   <div class="about-sorosoke__copy">
     <p>About SOROSOKE</p>
     <h2 id="about-title">Public funds become public outcomes when concerns are easy to report and harder to ignore.</h2>
-    <p>SOROSOKE is built for people across Kwara State who need a clear route between a problem in their community and the agency responsible for acting on it.</p>
+    <p>SOROSOKE is built for people across Nigeria, starting in Kwara, who need a clear route between a problem in their community and the agency responsible for acting on it.</p>
     <p>We serve traders, farmers, workers, patients, families and every resident who uses roads, drains, waste services and public infrastructure. SOROSOKE exists because taxes and public services should be visible in everyday life: a safe road, a working drain, reliable waste collection and action when something fails.</p>
   </div>
   <figure class="about-sorosoke__image">

@@ -129,6 +129,8 @@ class AgencyClaimRequest(models.Model):
 
     # Choices for the claim's progress.
     class Status(models.TextChoices):
+        # Claim form was submitted and is waiting for administrator review.
+        RECEIVED = 'received', 'Received'
         # Claim link was sent to the official email.
         SENT = 'sent', 'Sent'
         # Person opened the link. Waiting for the administrator.
@@ -145,23 +147,29 @@ class AgencyClaimRequest(models.Model):
         related_name='claim_requests',
     )
 
-    # The address typed on the claim page. Claim links are never sent here.
+    # The official contact address supplied by the claimant.
     entered_email = models.EmailField()
 
-    # Hash of the one-time token. The raw token exists only in the email.
-    token_hash = models.TextField()
+    # Claimant's required explanation of the agency's work and responsibilities.
+    description = models.TextField(default='')
 
-    # When the claim link stops working. Set to 24 hours after creation.
-    expires_at = models.DateTimeField()
+    # Optional additional context supplied by the claimant.
+    note = models.TextField(blank=True, default='')
+
+    # Hash of the one-time token. Empty until an administrator sends a claim link.
+    token_hash = models.TextField(blank=True, default='')
+
+    # When the claim link stops working. Set when the link is sent.
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     # When the link was opened. Null means it was never used.
     used_at = models.DateTimeField(null=True, blank=True)
 
-    # Current stage of the claim. Starts as Sent.
+    # Current stage of the claim. Starts as Received.
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.SENT,
+        default=Status.RECEIVED,
     )
 
     # The administrator who approved or rejected. Null while waiting.

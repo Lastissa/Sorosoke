@@ -21,12 +21,13 @@ from SERVICE_INTERNAL.email import send_agency_report_email
 logger = logging.getLogger(__name__)
 
 
-TRIAGE_SYSTEM_PROMPT = """You triage SOROSOKE citizen reports in Kwara State.
+TRIAGE_SYSTEM_PROMPT = """You triage SOROSOKE citizen reports.
 Analyse the report text and photo. Return only one JSON object with exactly:
 language_detected, category_slug, severity, agency_id, confidence, needs_details,
 question_for_citizen, summary.
 severity must be low, medium, urgent or hazard.
-category_slug and agency_id must come from allowed values or be null.
+category_slug and agency_id must come from allowed values or be null. Choose an
+agency only from the provided candidates and use its description and coverage.
 confidence is 0 to 1. summary is a formal English complaint.
 """
 
@@ -60,15 +61,63 @@ def _photo_data_url(report):
 
 
 def _fallback_agency(report):
-    """Find the area mapping, then the state-wide mapping."""
+    """Return a mapped agency only when the most specific rule is unambiguous."""
     if not report.category_id:
         return None
+    mappings = _matching_mappings(report).filter(agency__status='verified')
+    agency_ids = list(mappings.values_list('agency_id', flat=True).distinct())
+    if len(agency_ids) != 1:
+        return None
+    return Agency.objects.get(pk=agency_ids[0])
+
+
+def _matching_mappings(report, category=None):
+    """Find mappings by geographic specificity, then category hierarchy."""
+    category = category or report.category
+    if category is None:
+        return CategoryAgencyMapping.objects.none()
+
+    categories = category.get_ancestors()
+    state_id = report.state_id or (
+        report.area.state_id if report.area_id else None
+    )
+
     if report.area_id:
-        mapped = CategoryAgencyMapping.objects.filter(category=report.category, area=report.area).select_related('agency').first()
-        if mapped:
-            return mapped.agency
-    mapped = CategoryAgencyMapping.objects.filter(category=report.category, area__isnull=True).select_related('agency').first()
-    return mapped.agency if mapped else None
+        for category in categories:
+            area_mappings = CategoryAgencyMapping.objects.filter(
+                category=category,
+                areas__pk=report.area_id,
+            ).distinct()
+            if area_mappings.exists():
+                return area_mappings
+
+    if state_id:
+        for category in categories:
+            state_mappings = CategoryAgencyMapping.objects.filter(
+                category=category,
+                states__pk=state_id,
+            ).distinct()
+            if state_mappings.exists():
+                return state_mappings
+
+    for category in categories:
+        nationwide_mappings = CategoryAgencyMapping.objects.filter(
+            category=category,
+            states__isnull=True,
+            areas__isnull=True,
+        ).distinct()
+        if nationwide_mappings.exists():
+            return nationwide_mappings
+    return CategoryAgencyMapping.objects.none()
+
+
+def _eligible_agencies(report, category=None):
+    """Return verified agencies matched by the most specific category/location rule."""
+    mappings = _matching_mappings(report, category)
+    return Agency.objects.filter(
+        pk__in=mappings.values('agency_id'),
+        status='verified',
+    ).select_related('parent').order_by('name')
 
 
 def _save_triage_result(report, result, source, failure_note=''):
@@ -106,17 +155,56 @@ def _merge_duplicate(report):
 
 def _call_openrouter(report, model):
     """Call OpenRouter and return parsed JSON, or raise a short error."""
-    categories = list(Category.objects.values_list('slug', 'name'))
-    agencies = Agency.objects.filter(status__in=['listed', 'pending_check', 'verified']).exclude(status='suspended')
+    categories = list(Category.objects.filter(children__isnull=True).order_by('name'))
+    mappings_by_id = {}
+    for category in categories:
+        for mapping in _matching_mappings(report, category).select_related(
+            'category',
+            'agency',
+            'agency__parent',
+        ).prefetch_related(
+            'states',
+            'areas__state',
+        ).filter(agency__status='verified'):
+            mappings_by_id[mapping.pk] = mapping
+
+    agency_details = {}
+    for mapping in mappings_by_id.values():
+        agency = mapping.agency
+        details = agency_details.setdefault(agency.pk, {
+            'id': agency.pk,
+            'name': agency.name,
+            'description': agency.description,
+            'parent_agency': agency.parent.name if agency.parent else None,
+            'responsibilities': [],
+            'coverage': [],
+        })
+        responsibility = mapping.category.full_name
+        if responsibility not in details['responsibilities']:
+            details['responsibilities'].append(responsibility)
+        coverage = [state.name for state in mapping.states.all()]
+        coverage.extend(
+            f'{area.name}, {area.state.name}'
+            for area in mapping.areas.all()
+        )
+        if not coverage:
+            coverage = ['all Nigeria']
+        for location in coverage:
+            if location not in details['coverage']:
+                details['coverage'].append(location)
     user_text = {
         'report': {
             'description': report.description,
             'landmark': report.landmark,
+            'state': report.state.name if report.state else None,
             'area': report.area.name if report.area else None,
             'chosen_category': report.category.name if report.category else 'Not sure',
         },
-        'allowed_categories': [{'slug': slug, 'name': name} for slug, name in categories],
-        'allowed_agencies': [{'id': agency.pk, 'name': agency.name} for agency in agencies],
+        'allowed_categories': [
+            {'slug': category.slug, 'name': category.full_name}
+            for category in categories
+        ],
+        'allowed_agencies': list(agency_details.values()),
     }
     content = [{'type': 'text', 'text': json.dumps(user_text)}]
     photo = _photo_data_url(report)
@@ -148,7 +236,7 @@ def _call_openrouter(report, model):
 def triage_report(report_id):
     """Triage one report, use fallback when AI is unavailable, and route or ask for details."""
     try:
-        report = Report.objects.select_related('category', 'area').get(pk=report_id)
+        report = Report.objects.select_related('category', 'state', 'area').get(pk=report_id)
     except Report.DoesNotExist:
         return
     if hasattr(report, 'triage'):
@@ -167,8 +255,16 @@ def triage_report(report_id):
                 failure_note = exc.__class__.__name__
     if ai_result is not None:
         try:
-            category = Category.objects.filter(slug=ai_result['category_slug']).first()
-            agency = Agency.objects.filter(pk=ai_result['agency_id'], status='verified').first()
+            category = Category.objects.filter(
+                slug=ai_result['category_slug'],
+                children__isnull=True,
+            ).first()
+            eligible_agency_ids = _eligible_agencies(report, category).values_list('pk', flat=True)
+            agency = Agency.objects.filter(
+                pk=ai_result['agency_id'],
+                pk__in=eligible_agency_ids,
+                status='verified',
+            ).first()
             confidence = float(ai_result['confidence'])
             severity = ai_result['severity']
             if severity not in dict(Report.Severity.choices) or category is None or agency is None:
@@ -195,14 +291,11 @@ def triage_report(report_id):
             'confidence': None,
             'summary': (
                 f"A resident reported {report.category.name if report.category else 'a community problem'} "
-                f"at {report.landmark or 'the listed location'}, {report.area.name if report.area else 'Kwara State'}."
+                f"at {report.landmark or 'the listed location'}, {report.area.name if report.area else 'the reported location'}."
             ),
         }
         _save_triage_result(report, result, 'fallback', failure_note)
     else:
-        category = Category.objects.filter(slug=ai_result['category_slug']).first()
-        agency = Agency.objects.filter(pk=ai_result['agency_id'], status='verified').first()
-        confidence = float(ai_result['confidence'])
         if ai_result.get('needs_details') or confidence < settings.TRIAGE_CONFIDENCE_THRESHOLD:
             result = {
                 'category': category,

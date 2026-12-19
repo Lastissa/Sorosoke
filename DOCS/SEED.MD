@@ -17,17 +17,26 @@ Research was done in December 2026. Vanguard, Punch, Guardian, The Nation and Ch
 
 ---
 
-## 2. LOCAL GOVERNMENT AREAS (16)
+## 2. STATES AND LOCAL GOVERNMENT AREAS
 
 Source: Wikipedia, Kwara State (https://en.wikipedia.org/wiki/Kwara_State). Premium Times also counts 16 local government chairpersons. **VERIFIED for the count, reference source for the names.**
 
-Asa, Baruten, Edu, Ekiti, Ifelodun, Ilorin East, Ilorin South, Ilorin West, Irepodun, Isin, Kaiama, Moro, Offa, Oke Ero, Oyun, Pategi.
+The location migration creates Nigeria's 36 states and the Federal Capital Territory,
+and assigns the existing LGA records to Kwara. It seeds the 16 Kwara LGAs below.
+Other states are available for reporting, but their LGAs must be imported from a
+verified nationwide dataset or entered through Django admin before users can select
+them. Do not treat the current Kwara-only LGA seed as a complete national dataset.
+
+Asa, Baruten, Edu, Ekiti, Ifelodun, Ilorin East, Ilorin South, Ilorin West, Irepodun, Isin, Kaiama, Moro, Offa, Oke Ero, Oyun, Patigi.
 
 ---
 
 ## 3. CATEGORIES
 
 Names and slugs follow DATA.md section 2.5.
+
+The report-category migration creates these baseline rows idempotently. Additional
+categories and edits remain administrator-managed.
 
 | Name | Slug | Icon |
 |---|---|---|
@@ -69,14 +78,14 @@ The "handles" text is not a database field. It lives in the `AGENCY_HANDLES` dic
 
 ## 5. FALLBACK ROUTING TABLE (`CategoryAgencyMapping`)
 
-| Category | Agency | Area |
-|---|---|---|
-| Pothole and bad road | Kwara State Ministry of Works | none (whole state) |
-| Dump site | Kwara State Ministry of Environment | none |
-| Blocked drainage | Kwara State Ministry of Environment | none. **Owner to confirm** |
-| Street light | no row | no agency is sourced yet |
-| Flooding | no row | no agency is sourced yet |
-| Other | no row | needs a human |
+| Category | Agency | States | LGAs |
+|---|---|---|---|
+| Pothole and bad road | Kwara State Ministry of Works | Kwara | all |
+| Dump site | Kwara State Ministry of Environment | Kwara | all |
+| Blocked drainage | Kwara State Ministry of Environment | Kwara. **Owner to confirm** | all |
+| Street light | no row | no agency is sourced yet | no agency is sourced yet |
+| Flooding | no row | no agency is sourced yet | no agency is sourced yet |
+| Other | no row | needs a human | needs a human |
 
 A report with no row stays `received`, is flagged for the administrator, and does not break anything (AI_TRIAGE.md section 7).
 

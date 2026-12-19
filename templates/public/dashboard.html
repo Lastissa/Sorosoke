@@ -9,7 +9,7 @@
   <header class="dashboard-hero">
     <div>
       <p>Public record</p>
-      <h1 id="dashboard-title">Kwara, in view.</h1>
+      <h1 id="dashboard-title">Nigeria, in view.</h1>
     </div>
     <p>Track the reports residents have made public and see where agencies are acting.</p>
   </header>
@@ -29,7 +29,7 @@
       <select name="area">
         <option value="">All areas</option>
         {% for area in areas %}
-        <option value="{{ area.pk }}" {% if request.GET.area == area.pk|stringformat:'s' %}selected{% endif %}>{{ area.name }}</option>
+        <option value="{{ area.pk }}" {% if request.GET.area == area.pk|stringformat:'s' %}selected{% endif %}>{{ area.name }}, {{ area.state.name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -80,7 +80,9 @@
               <time datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|timesince }} ago</time>
             </div>
             <h3>{{ report.landmark|default:'Location not added' }}</h3>
-            {% if report.area %}<small>{{ report.area.name }}</small>{% endif %}
+            {% if report.area or report.state %}
+            <small>{% if report.area %}{{ report.area.name }}{% endif %}{% if report.area and report.state %}, {% endif %}{% if report.state %}{{ report.state.name }}{% endif %}</small>
+            {% endif %}
           </div>
           <span class="status-label status-label--{{ report.status }}">{{ report.get_status_display }}</span>
         </a>

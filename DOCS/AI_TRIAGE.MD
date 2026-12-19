@@ -66,11 +66,12 @@ Send only this:
 |---|---|
 | Description | The citizen's text, unchanged, in whatever language it is written |
 | Landmark | The "nearby street or landmark" text |
-| Area | Name of the Local Government Area, if known |
+| State | Selected State, if known |
+| Area | LGA name and its State, if known |
 | Citizen's chosen category | Name, or "Not sure" |
 | Photo | The first `report` photo, shrunk so its longest side is at most 1024 pixels, sent as a base64 data URL |
 | Allowed categories | Slug and name of each `Category` |
-| Allowed agencies | Id, name, and a one-line "handles" text for each agency that is not `suspended` and covers the area |
+| Allowed agencies | Id, name, and responsibility/coverage details for each verified agency eligible for the report's LGA, State, or nationwide scope |
 
 **Never send:** the citizen's name, email, phone number, account id, exact coordinates, or any other personal detail. Photos may still show faces or number plates. The privacy notice on the report form must say that photos are read by an AI service.
 
@@ -191,7 +192,7 @@ Order of attempts:
 1. Main model. If it fails for a technical reason, try the backup model once (if one is set).
 2. If still failing, use the **fallback table**:
    * Category is the citizen's choice. If it is "Not sure" or "Other", go to step 3.
-   * Agency comes from `CategoryAgencyMapping`: category with the report's area first, then category with no area.
+   * Agency comes from `CategoryAgencyMapping`: an exact LGA match first, then a selected whole-State scope, then nationwide coverage.
    * Severity defaults to `medium`.
    * Summary is built from a fixed template: `"A resident reported a <category name> at <landmark>, <area>. Description from the resident: <first 300 characters of description>. A photo is attached."`
    * Save `TriageResult` with `source = "fallback"`, `confidence = null`, and a short `failure_note` (for example "Timed out" or "Invalid JSON"). Never save the key or the full error body.

@@ -30,9 +30,15 @@
         <dd>{{ report.landmark }}</dd>
       </div>
       {% endif %}
+      {% if report.state %}
+      <div>
+        <dt>State</dt>
+        <dd>{{ report.state.name }}</dd>
+      </div>
+      {% endif %}
       {% if report.area %}
       <div>
-        <dt>Area</dt>
+        <dt>LGA</dt>
         <dd>{{ report.area.name }}</dd>
       </div>
       {% endif %}

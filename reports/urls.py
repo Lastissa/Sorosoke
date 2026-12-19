@@ -11,7 +11,7 @@ urlpatterns = [
     # Landing page.
     path('', views.landing, name='landing'),
     # Citizen reporting flow.
-    path('report/', views.report_create, name='report_create'),
+    path('report/', views.ReportCreateView.as_view(), name='report_create'),
     path('my-reports/', views.my_reports, name='my_reports'),
     path('report/<uuid:client_id>/', views.report_detail, name='report_detail'),
     # Public and secure agency routes.
