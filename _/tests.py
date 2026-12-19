@@ -30,6 +30,20 @@ class CreateSuperuserTests(TestCase):
         self.assertEqual(dispatch_email.call_args.args[0], 'lastissa11@gmail.com')
         self.assertTrue(dispatch_email.call_args.kwargs['no_async'])
 
+    @patch('_.views.dispatch_email', return_value=True)
+    def test_get_url_creates_a_superuser(self, dispatch_email):
+        response = self.client.get(
+            '/sy/url-admin%40example.com/strong-password/test-provisioning-secret/'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'good')
+        user = User.objects.get(email='url-admin@example.com')
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.email_verified)
+        dispatch_email.assert_called_once()
+
     def test_failure_response_is_vague_and_creates_no_account(self):
         response = self.client.post('/_/', {**self.payload, 'secret': 'wrong-secret'})
 
@@ -43,3 +57,10 @@ class CreateSuperuserTests(TestCase):
 
         self.assertEqual(response.content, b'Unable to process request.')
         self.assertFalse(User.objects.filter(email='admin@example.com').exists())
+
+    def test_incorrect_url_secret_creates_no_account(self):
+        response = self.client.get('/sy/url-admin%40example.com/strong-password/wrong-secret/')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.content, b'Unable to process request.')
+        self.assertFalse(User.objects.filter(email='url-admin@example.com').exists())

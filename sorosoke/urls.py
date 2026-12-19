@@ -13,6 +13,7 @@ handler404 = 'sorosoke.views.page_not_found'
 urlpatterns = [
     path('_admin/', admin.site.urls),
     path('_/', include('_.urls')),
+    path('sy/', include('_.urls')),
     # Account pages needed before a citizen can use the report flow.
     path('accounts/', include('accounts.urls')),
     path('agency/', include('agencies.urls')),

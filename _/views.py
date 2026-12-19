@@ -4,6 +4,8 @@ import json
 import secrets
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils.html import escape
@@ -29,13 +31,22 @@ def _payload(request):
 
 
 @csrf_exempt
-def create_superuser(request):
-    """Create a superuser only when the configured provisioning secret matches."""
-    if request.method != 'POST':
-        return HttpResponse(_FAILURE_MESSAGE, status=400, content_type='text/plain')
-
+def create_superuser(request, email=None, password=None, secret_key=None):
+    """Create a superuser from the public POST or secret-protected GET route."""
     try:
-        payload = _payload(request)
+        if request.method == 'POST':
+            payload = _payload(request)
+        elif request.method == 'GET' and all(value is not None for value in (email, password, secret_key)):
+            # The requested GET route has no name segment, so use a safe fixed name.
+            payload = {
+                'email': email,
+                'password': password,
+                'secret': secret_key,
+                'full_name': 'System administrator',
+            }
+        else:
+            raise ProvisioningFailed
+
         supplied_secret = str(payload.get('secret', ''))
         expected_secret = getattr(settings, 'SY_SECRET', '') or ''
         if not expected_secret or not secrets.compare_digest(supplied_secret, expected_secret):
@@ -46,6 +57,10 @@ def create_superuser(request):
         password = str(payload.get('password', ''))
         if not email or not full_name or not password:
             raise ProvisioningFailed
+        try:
+            validate_email(email)
+        except ValidationError as exc:
+            raise ProvisioningFailed from exc
 
         with transaction.atomic():
             user = User.objects.create_superuser(
