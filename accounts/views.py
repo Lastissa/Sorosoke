@@ -45,7 +45,9 @@ def sign_in(request):
     if request.method == 'POST':
         user = authenticate(
             request,
-            username=request.POST.get('email', '').strip(),
+            # Accounts are stored lowercase, so signing in must use the same
+            # normalized value regardless of how someone capitalizes email.
+            username=request.POST.get('email', '').strip().lower(),
             password=request.POST.get('password', ''),
         )
         

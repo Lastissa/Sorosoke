@@ -78,3 +78,16 @@ class ResendActivationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         send_activation_email.assert_not_called()
+
+    def test_sign_in_accepts_an_email_with_uppercase_letters(self):
+        self.user.email_verified = True
+        self.user.save(update_fields=['email_verified'])
+
+        response = self.client.post(
+            '/accounts/sign-in/',
+            {'email': 'UNVERIFIED@EXAMPLE.COM', 'password': 'password'},
+            HTTP_HX_REQUEST='true',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['HX-Redirect'], '/report/')

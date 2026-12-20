@@ -1814,6 +1814,22 @@
 .landing-footer__links { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:24px; }
 .landing-footer__links a { color:var(--surface); }
 
+/* Let the landing page use a comfortable desktop canvas without the large
+   gutters that suited the former narrow shell. Other wide pages keep theirs. */
+@media (min-width:768px) {
+  .wide-shell.landing-shell { max-width:1440px; }
+  .landing-hero { padding:clamp(28px,3vw,40px); }
+  .community-feed,
+  .landing-categories { padding:56px clamp(28px,3vw,40px); }
+  .about-sorosoke { padding:72px clamp(28px,3vw,40px); }
+  .landing-network {
+    margin:0 clamp(28px,3vw,40px) 56px;
+    padding:40px;
+  }
+  .landing-fixed,
+  .landing-footer { padding:40px; }
+}
+
 @keyframes land-in {
   from { opacity:0; transform:translateY(18px); }
   to { opacity:1; transform:translateY(0); }
